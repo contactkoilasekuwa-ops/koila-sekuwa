@@ -16,6 +16,7 @@ import {
   OFFERS,
   POSTS,
   TESTIMONIALS,
+  upgradeHeroBanners,
   type AboutConfig,
   type BestsellersConfig,
   type HeroBannerItem,
@@ -384,7 +385,7 @@ export function SiteStoreProvider({ children }: { children: ReactNode }) {
       if (setRes.data?.length) {
         const map = Object.fromEntries(setRes.data.map((r) => [r.key, r.value]))
         if (map.home_sections) setHomeSections(map.home_sections as HomeSectionConfig[])
-        if (map.hero_banners) setHeroBanners(map.hero_banners as HeroBannerItem[])
+        if (map.hero_banners) setHeroBanners(upgradeHeroBanners(map.hero_banners as HeroBannerItem[]))
         if (map.about_config) setAboutConfig({ ...DEFAULT_ABOUT, ...map.about_config })
         if (map.popular_config) setPopularConfig({ ...DEFAULT_POPULAR_CONFIG, ...map.popular_config })
         if (map.bestsellers_config) setBestsellersConfig({ ...DEFAULT_BESTSELLERS_CONFIG, ...map.bestsellers_config })

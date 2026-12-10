@@ -292,7 +292,7 @@ function GalleryStrip() {
 }
 
 export default function Home() {
-  const { homeSections, offers, refresh } = useSiteStore()
+  const { homeSections, offers } = useSiteStore()
   const ordered = [...homeSections].filter((s) => s.visible).sort((a, b) => a.order - b.order)
   
   // Debug: Log homepage data

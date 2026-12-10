@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, Plus, Save, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, Plus, Save } from 'lucide-react'
+import HeroSlideEditor from '../HeroSlideEditor'
 import { supabase } from '../../lib/supabase'
 import { useSiteStore } from '../../lib/siteStore'
 import type {
@@ -8,12 +9,14 @@ import type {
   HomepageSectionsMeta,
   HomeSectionConfig,
 } from '../../lib/defaultData'
-import { AdminCard, AdminHeader, ConfirmModal, ImageUploader, ToastBanner, getErrorMessage } from '../AdminUI'
+import { AdminCard, AdminHeader, ConfirmModal, ToastBanner, getErrorMessage } from '../AdminUI'
 
 export default function HomepagePage() {
   const {
     homeSections,
     heroBanners,
+    categories,
+    menuItems,
     bestsellersConfig,
     sectionsMeta,
     refresh,
@@ -47,11 +50,15 @@ export default function HomepagePage() {
     setSections((prev) => prev.map((s) => (s.id === id ? { ...s, visible: !s.visible } : s)))
   }
 
-  const addBanner = () => {
+  const addBanner = (variant: 'image' | 'classic') => {
     setBanners((prev) => [
       ...prev,
       {
         id: `hero-${Date.now()}`,
+        variant,
+        holdSeconds: 5,
+        buttonTarget: { type: 'all' },
+        fxPreset: variant === 'image' ? 'none' : undefined,
         subtitle: 'Welcome to',
         brandTitle: 'KOILA',
         brandAccent: 'SEKUWA',
@@ -59,15 +66,23 @@ export default function HomepagePage() {
         nepaliHeading: 'कोइला छ नि!',
         buttonText: 'Explore Menu',
         buttonLink: '/menu',
-        desktopImage: '/images/hero-person-1536.webp',
-        mobileImage: '/images/hero-person-900.webp',
+        desktopImage: variant === 'image' ? '' : '/images/hero-person-1536.webp',
+        mobileImage: variant === 'image' ? '' : '/images/hero-person-900.webp',
         displayOrder: prev.length + 1,
         isActive: true,
       },
     ])
   }
 
-  const updateBanner = (id: string, patch: Partial<HeroBannerItem>) => {
+  const moveBanner = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir
+    if (target < 0 || target >= banners.length) return
+    const next = [...banners]
+    ;[next[idx], next[target]] = [next[target], next[idx]]
+    setBanners(next.map((b, i) => ({ ...b, displayOrder: i + 1 })))
+  }
+
+  const updateBanner =(id: string, patch: Partial<HeroBannerItem>) => {
     setBanners((prev) => prev.map((b) => (b.id === id ? { ...b, ...patch } : b)))
   }
 
@@ -174,124 +189,40 @@ export default function HomepagePage() {
         <AdminCard>
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-lg font-bold text-black">Hero Section Banners</h2>
-              <p className="mt-1 text-xs text-gray-600">Edit headings, subtitle, CTA button, and desktop/mobile images.</p>
+              <h2 className="text-lg font-bold text-black">Hero Slider</h2>
+              <p className="mt-1 text-xs text-gray-600">Active slides play in this order and loop automatically. Choose where each slide's Explore Menu button goes.</p>
             </div>
-            <button
-              type="button"
-              onClick={addBanner}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#FFD21F] px-3 py-2 text-xs font-bold text-black hover:bg-[#f2c40f]"
-            >
-              <Plus className="h-4 w-4" /> Add Banner
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => addBanner('image')}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#FFD21F] px-3 py-2 text-xs font-bold text-black hover:bg-[#f2c40f]"
+              >
+                <Plus className="h-4 w-4" /> Add Artwork Slide
+              </button>
+              <button
+                type="button"
+                onClick={() => addBanner('classic')}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-bold text-black hover:bg-gray-50"
+              >
+                <Plus className="h-4 w-4" /> Add Classic Slide
+              </button>
+            </div>
           </div>
 
           <div className="mt-4 space-y-5">
             {banners.map((b, idx) => (
-              <div key={b.id} className="rounded-xl border border-gray-200 p-4">
-                <div className="mb-4 flex items-center justify-between">
-                  <span className="text-sm font-bold text-black">Banner #{idx + 1}</span>
-                  <div className="flex items-center gap-3">
-                    <label className="flex items-center gap-2 text-xs font-semibold text-black">
-                      <input
-                        type="checkbox"
-                        checked={b.isActive}
-                        onChange={(e) => updateBanner(b.id, { isActive: e.target.checked })}
-                      />
-                      Active
-                    </label>
-                    {banners.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => setDeleteBannerId(b.id)}
-                        className="text-[#C80000] hover:underline"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-black">Subtitle</label>
-                    <input
-                      value={b.subtitle}
-                      onChange={(e) => updateBanner(b.id, { subtitle: e.target.value })}
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-black">Display Order</label>
-                    <input
-                      type="number"
-                      value={b.displayOrder}
-                      onChange={(e) => updateBanner(b.id, { displayOrder: Number(e.target.value) })}
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-black">Brand Title</label>
-                    <input
-                      value={b.brandTitle}
-                      onChange={(e) => updateBanner(b.id, { brandTitle: e.target.value })}
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-black">Brand Accent (Yellow)</label>
-                    <input
-                      value={b.brandAccent}
-                      onChange={(e) => updateBanner(b.id, { brandAccent: e.target.value })}
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-black">Main Heading (Line 1)</label>
-                    <input
-                      value={b.mainHeading}
-                      onChange={(e) => updateBanner(b.id, { mainHeading: e.target.value })}
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-black">Nepali Highlight Heading (Line 2)</label>
-                    <input
-                      value={b.nepaliHeading}
-                      onChange={(e) => updateBanner(b.id, { nepaliHeading: e.target.value })}
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-black">Button Text</label>
-                    <input
-                      value={b.buttonText}
-                      onChange={(e) => updateBanner(b.id, { buttonText: e.target.value })}
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-black">Button Link</label>
-                    <input
-                      value={b.buttonLink}
-                      onChange={(e) => updateBanner(b.id, { buttonLink: e.target.value })}
-                      className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
-                    />
-                  </div>
-                  <ImageUploader
-                    label="Desktop Banner Image"
-                    value={b.desktopImage}
-                    onChange={(url) => updateBanner(b.id, { desktopImage: url })}
-                    folder="hero"
-                  />
-                  <ImageUploader
-                    label="Mobile Banner Image"
-                    value={b.mobileImage}
-                    onChange={(url) => updateBanner(b.id, { mobileImage: url })}
-                    folder="hero"
-                  />
-                </div>
-              </div>
+              <HeroSlideEditor
+                key={b.id}
+                banner={b}
+                index={idx}
+                total={banners.length}
+                categories={categories}
+                menuItems={menuItems}
+                onChange={(patch) => updateBanner(b.id, patch)}
+                onMove={(dir) => moveBanner(idx, dir)}
+                onDelete={banners.length > 1 ? () => setDeleteBannerId(b.id) : undefined}
+              />
             ))}
           </div>
         </AdminCard>

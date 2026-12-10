@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Search, SearchX } from 'lucide-react'
+import { Search, SearchX, Sparkles, X } from 'lucide-react'
 import { useSiteStore } from '../lib/siteStore'
 import { MenuCard, Reveal } from '../components/ui'
 
@@ -14,12 +14,20 @@ export default function MenuPage() {
   const diet = (params.get('type') as Diet) ?? 'all'
   const [q, setQ] = useState(params.get('q') ?? '')
   const urlQ = params.get('q')
+  // ?items=1,4,7 — a hand-picked set of dishes (e.g. from a hero slide's Explore Menu button)
+  const pickedParam = params.get('items') ?? ''
+  // dishes that were deleted / hidden since the link was made are ignored; if none are left, show the full menu
+  const picked = useMemo(() => {
+    const ids = pickedParam.split(',').map(Number).filter((n) => Number.isFinite(n) && n > 0)
+    return ids.filter((id) => menuItems.some((m) => m.id === id && m.is_available))
+  }, [pickedParam, menuItems])
   useEffect(() => {
     if (urlQ !== null) setQ(urlQ)
   }, [urlQ])
 
   const set = (k: string, v: string) => {
     const p = new URLSearchParams(params)
+    p.delete('items')
     if (v === 'all') p.delete(k)
     else p.set(k, v)
     setParams(p, { replace: true })
@@ -29,6 +37,7 @@ export default function MenuPage() {
     () =>
       menuItems
         .filter((m) => m.is_available)
+        .filter((m) => !picked.length || picked.includes(m.id))
         .filter((m) => cat === 'all' || m.category === cat)
         .filter((m) => (diet === 'veg' ? m.veg : diet === 'nonveg' ? !m.veg : diet === 'best' ? m.bestseller : true))
         .filter((m) => m.name.toLowerCase().includes(q.toLowerCase()) || m.description.toLowerCase().includes(q.toLowerCase()))
@@ -43,7 +52,7 @@ export default function MenuPage() {
           image: m.image,
           desc: m.description,
         })),
-    [menuItems, cat, diet, q],
+    [menuItems, cat, diet, q, picked],
   )
 
   const tabs = [{ id: 'all', name: 'All' }, ...categories.filter((c) => c.is_visible)]
@@ -96,9 +105,21 @@ export default function MenuPage() {
         <div className="container-x mt-12">
           <Reveal className="mb-10 flex items-end justify-between">
             <div>
-              <h2 className="font-serif text-4xl text-coal md:text-5xl">{tabs.find((t) => t.id === cat)?.name ?? 'All'}</h2>
+              <h2 className="font-serif text-4xl text-coal md:text-5xl">{picked.length ? 'Featured Dishes' : tabs.find((t) => t.id === cat)?.name ?? 'All'}</h2>
               <p className="mt-2 text-ink/60">{items.length} dishes · prices inclusive of VAT</p>
             </div>
+            {picked.length > 0 && (
+              <button
+                onClick={() => {
+                  const p = new URLSearchParams(params)
+                  p.delete('items')
+                  setParams(p, { replace: true })
+                }}
+                className="inline-flex items-center gap-2 rounded-full bg-gold/20 px-4 py-2 text-sm font-semibold text-coal transition hover:bg-gold/40"
+              >
+                <Sparkles className="h-4 w-4 text-brand" /> Showing hand-picked dishes · View full menu <X className="h-4 w-4" />
+              </button>
+            )}
           </Reveal>
 
           <motion.div layout className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

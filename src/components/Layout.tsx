@@ -22,7 +22,7 @@ function Preloader({ onDone, logoUrl }: { onDone: () => void; logoUrl: string })
     >
       <div className="absolute inset-0 [background:radial-gradient(circle_at_50%_60%,rgba(255,122,0,0.25),transparent_55%)]" />
       <motion.img
-        src={logoUrl || '/logo.png'}
+        src={logoUrl || '/logo.webp'}
         alt="Koila Sekuwa"
         initial={{ opacity: 0, scale: 0.7, filter: 'blur(10px)' }}
         animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}

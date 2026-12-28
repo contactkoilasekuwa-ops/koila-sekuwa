@@ -6,17 +6,14 @@ import {
   ArrowUpRight,
   BadgePercent,
   CalendarDays,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   Copy,
-  Quote,
-  Star,
   UtensilsCrossed,
 } from 'lucide-react'
 import { useSiteStore } from '../lib/siteStore'
-import { Magnetic, MenuCard, Reveal, SectionTitle, ease, fadeUp, stagger } from '../components/ui'
+import { Magnetic, MenuCard, Reveal, SectionTitle, fadeUp, stagger } from '../components/ui'
 import HeroBanner from '../components/HeroBanner'
+import GoogleReviews from '../components/GoogleReviews'
 import PopularItems from '../components/PopularItems'
 import AboutStory from '../components/AboutStory'
 import OurLocation from '../components/OurLocation'
@@ -99,7 +96,10 @@ function Bestsellers() {
   ]
   const [tab, setTab] = useState('best')
   const available = menuItems.filter((m) => m.is_available)
-  const items = (tab === 'best' ? available.filter((m) => m.bestseller) : available.filter((m) => m.category === tab))
+  const best = available.filter((m) => m.bestseller)
+  // Few dishes marked best seller → top up with other dishes so the grid stays full (2 per row on phones).
+  const bestList = best.length >= 4 ? best : [...best, ...available.filter((m) => !m.bestseller).slice(0, 4 - best.length)]
+  const items = (tab === 'best' ? bestList : available.filter((m) => m.category === tab))
     .slice(0, 8)
     .map((m) => ({
       id: m.id,
@@ -115,18 +115,18 @@ function Bestsellers() {
   return (
     <section className="pattern-dots relative bg-cream pb-10 pt-20 md:pb-12 md:pt-24">
       <div className="container-x">
-        <div className="flex flex-col items-start justify-between gap-8 lg:flex-row lg:items-end">
+        <div className="flex min-w-0 flex-col items-start justify-between gap-8 lg:flex-row lg:items-end">
           <SectionTitle eyebrow={bestsellersConfig.eyebrow} title={bestsellersConfig.heading} accent={bestsellersConfig.accent} />
-          <Reveal className="flex flex-wrap gap-2 rounded-full bg-white p-1.5 shadow-sm">
+          <Reveal className="flex max-w-full flex-nowrap gap-1 overflow-x-auto rounded-full bg-white p-1.5 shadow-sm [scrollbar-width:none] sm:gap-2 [&::-webkit-scrollbar]:hidden">
             {tabs.map((t) => (
-              <button key={t.id} onClick={() => setTab(t.id)} className={`relative rounded-full px-5 py-2.5 text-sm font-semibold transition ${tab === t.id ? 'text-white' : 'text-coal hover:text-brand'}`}>
+              <button key={t.id} onClick={(e) => { setTab(t.id); const b = e.currentTarget; const bar = b.parentElement; if (bar) bar.scrollTo({ left: bar.scrollLeft + b.getBoundingClientRect().left - bar.getBoundingClientRect().left - (bar.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' }) }} className={`relative shrink-0 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-semibold transition sm:px-5 ${tab === t.id ? 'text-white' : 'text-coal hover:text-brand'}`}>
                 {tab === t.id && <motion.span layoutId="best-tab" className="absolute inset-0 rounded-full bg-brand" transition={{ type: 'spring', stiffness: 400, damping: 32 }} />}
                 <span className="relative">{t.label}</span>
               </button>
             ))}
           </Reveal>
         </div>
-        <motion.div layout className="mt-14 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+        <motion.div layout className="mt-10 grid grid-cols-2 gap-x-3 gap-y-6 sm:mt-14 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-4">
           <AnimatePresence mode="popLayout">
             {items.map((m, i) => (
               <MenuCard key={m.id} item={m} index={i} showDesc={false} />
@@ -182,68 +182,6 @@ function BlogPreview() {
             </div>
           </Link>
         </Reveal>
-      </div>
-    </section>
-  )
-}
-
-/* ================= TESTIMONIALS ================= */
-function Testimonials() {
-  const { reviews, sectionsMeta } = useSiteStore()
-  const list = reviews.filter((r) => r.status === 'approved' && r.is_visible && r.show_on_homepage)
-  const [i, setI] = useState(0)
-  useEffect(() => {
-    if (!list.length) return
-    const t = setInterval(() => setI((p) => (p + 1) % list.length), 5500)
-    return () => clearInterval(t)
-  }, [list.length])
-  if (!list.length) return null
-  const t = list[i % list.length]
-  return (
-    <section className="relative overflow-hidden bg-brand py-24 text-white md:py-32">
-      <div className="absolute -left-20 top-10 h-80 w-80 rounded-full bg-gold/30 blur-3xl" />
-      <div className="absolute -right-20 bottom-0 h-96 w-96 rounded-full bg-maroon/60 blur-3xl" />
-      <div className="container-x relative grid items-center gap-14 lg:grid-cols-[0.9fr_1.1fr]">
-        <div>
-          <SectionTitle eyebrow={sectionsMeta.testimonialsEyebrow} title={sectionsMeta.testimonialsHeading} accent={sectionsMeta.testimonialsAccent} light />
-          <div className="mt-10 flex gap-3">
-            <button onClick={() => setI((i - 1 + list.length) % list.length)} aria-label="Previous" className="grid h-14 w-14 place-items-center rounded-full border border-white/30 transition hover:bg-white hover:text-brand">
-              <ChevronLeft />
-            </button>
-            <button onClick={() => setI((i + 1) % list.length)} aria-label="Next" className="grid h-14 w-14 place-items-center rounded-full bg-white text-brand transition hover:bg-gold hover:text-coal">
-              <ChevronRight />
-            </button>
-          </div>
-        </div>
-        <div className="relative min-h-[320px]">
-          <Quote className="absolute -top-6 left-0 h-24 w-24 text-white/15" />
-          <AnimatePresence mode="wait">
-            <motion.div key={i} initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -40 }} transition={{ duration: 0.6, ease }} className="relative pt-10">
-              <div className="flex gap-1">
-                {Array.from({ length: t.rating }).map((_, k) => (
-                  <Star key={k} className="h-5 w-5 fill-gold text-gold" />
-                ))}
-              </div>
-              <p className="mt-6 font-serif text-2xl leading-snug md:text-4xl">“{t.review_text}”</p>
-              <div className="mt-8 flex items-center gap-4">
-                {t.photo ? (
-                  <img src={t.photo} alt={t.customer_name} className="h-14 w-14 rounded-full object-cover" />
-                ) : (
-                  <span className="grid h-14 w-14 place-items-center rounded-full bg-gold font-round text-xl font-bold text-coal">{t.customer_name[0]}</span>
-                )}
-                <div>
-                  <p className="text-lg font-bold">{t.customer_name}</p>
-                  <p className="text-white/70">{t.role}</p>
-                </div>
-              </div>
-            </motion.div>
-          </AnimatePresence>
-          <div className="mt-10 flex gap-2">
-            {list.map((_, k) => (
-              <span key={k} className={`h-1.5 rounded-full transition-all duration-500 ${k === i % list.length ? 'w-10 bg-gold' : 'w-4 bg-white/30'}`} />
-            ))}
-          </div>
-        </div>
       </div>
     </section>
   )
@@ -327,7 +265,7 @@ export default function Home() {
       case 'blog':
         return <BlogPreview key={id} />
       case 'testimonials':
-        return <Testimonials key={id} />
+        return <GoogleReviews key={id} />
       case 'gallery':
         return <GalleryStrip key={id} />
       default:

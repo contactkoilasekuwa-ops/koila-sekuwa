@@ -234,9 +234,19 @@ export default function HeroSlideEditor({
             <Field label="Nepali Highlight Heading (Line 2)">
               <input value={banner.nepaliHeading} onChange={(e) => onChange({ nepaliHeading: e.target.value })} className={input} />
             </Field>
+            <Field label="Tagline (optional, small line under the heading)">
+              <input value={banner.tagline ?? ''} onChange={(e) => onChange({ tagline: e.target.value || undefined })} className={input} />
+            </Field>
+            <Field label="Photo effect">
+              <select value={banner.fxPreset && ['grill', 'food-steam', 'none'].includes(banner.fxPreset) ? banner.fxPreset : 'grill'} onChange={(e) => onChange({ fxPreset: e.target.value as HeroFxPreset })} className={`${input} bg-white`}>
+                <option value="grill">Charcoal grill glow, smoke & embers (original slide)</option>
+                <option value="food-steam">Soft food steam (cut-out photos)</option>
+                <option value="none">None</option>
+              </select>
+            </Field>
             <div className="hidden sm:block" />
-            <ImageUploader label="Desktop Photo" value={banner.desktopImage} onChange={(url) => onChange({ desktopImage: url })} folder="hero" />
-            <ImageUploader label="Mobile Photo" value={banner.mobileImage} onChange={(url) => onChange({ mobileImage: url })} folder="hero" />
+            <ImageUploader label="Desktop Photo (transparent PNG/WebP works best)" value={banner.desktopImage} onChange={(url) => onChange({ desktopImage: url, mobileImage: url })} folder="hero" />
+            <ImageUploader label="Mobile Photo (optional)" value={banner.mobileImage} onChange={(url) => onChange({ mobileImage: url })} folder="hero" />
           </>
         )}
       </div>

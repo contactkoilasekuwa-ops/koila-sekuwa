@@ -26,12 +26,12 @@ const PopularItemsPage = lazy(() => import('./admin/pages/PopularItemsPage'))
 const AboutUsPage = lazy(() => import('./admin/pages/AboutUsPage'))
 const LocationsPage = lazy(() => import('./admin/pages/LocationsPage'))
 const ReviewsPage = lazy(() => import('./admin/pages/ReviewsPage'))
-const HappyMembersAdminPage = lazy(() => import('./admin/pages/HappyMembersPage'))
 const ArticlesPage = lazy(() => import('./admin/pages/ArticlesPage'))
 const GalleryAdminPage = lazy(() => import('./admin/pages/GalleryPage'))
 const OffersPage = lazy(() => import('./admin/pages/OffersPage'))
 const MessagesPage = lazy(() => import('./admin/pages/MessagesPage'))
 const SettingsPage = lazy(() => import('./admin/pages/SettingsPage'))
+const ThemePage = lazy(() => import('./admin/pages/ThemePage'))
 
 export default function App() {
   return (
@@ -64,12 +64,12 @@ export default function App() {
               <Route path="about" element={<AboutUsPage />} />
               <Route path="locations" element={<LocationsPage />} />
               <Route path="reviews" element={<ReviewsPage />} />
-              <Route path="happy-members" element={<HappyMembersAdminPage />} />
               <Route path="articles" element={<ArticlesPage />} />
               <Route path="gallery" element={<GalleryAdminPage />} />
               <Route path="offers" element={<OffersPage />} />
               <Route path="messages" element={<MessagesPage />} />
               <Route path="settings" element={<SettingsPage />} />
+              <Route path="theme" element={<ThemePage />} />
             </Route>
           </Routes>
         </Suspense>

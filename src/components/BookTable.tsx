@@ -62,7 +62,7 @@ function BookModal({ onClose, defaultBranch }: { onClose: () => void; defaultBra
           <img src="/images/interior-1.jpg" alt="" className="absolute inset-0 h-full w-full object-cover opacity-60" />
           <div className="absolute inset-0 bg-gradient-to-t from-brand/90 via-brand/30 to-transparent" />
           <div className="absolute bottom-0 p-8 text-white">
-            <img src="/logo.png" alt="Koila Sekuwa" className="mb-6 w-36" />
+            <img src="/logo.webp" alt="Koila Sekuwa" className="mb-6 w-36" />
             <h3 className="font-serif text-4xl leading-tight">Your table by the fire awaits.</h3>
             <p className="mt-3 text-white/80">Reserve in seconds. We’ll confirm by call or SMS.</p>
           </div>

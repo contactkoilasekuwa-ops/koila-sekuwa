@@ -1,14 +1,15 @@
 import { ArrowRight, Car, MapPin, ShoppingBag, Utensils } from 'lucide-react'
 import { useSiteStore } from '../lib/siteStore'
+import { MAIN_ADDRESS, MAIN_LOCATION_NAME, MAIN_MAP_LINK } from '../lib/defaultData'
 import { Reveal } from './ui'
 
 export default function OurLocation() {
   const { locations } = useSiteStore()
   const loc = locations.find((l) => l.is_primary && l.is_active) ?? locations.find((l) => l.is_active) ?? locations[0]
-  const name = loc?.name ?? 'Kalanki, Kathmandu'
-  const address = loc?.address ?? 'Ring Road, Kalanki-14 (Opposite to Bus Park)'
+  const name = loc?.name ?? MAIN_LOCATION_NAME
+  const address = loc?.address ?? MAIN_ADDRESS
   const description = loc?.description
-  const mapLink = loc?.map_link || 'https://www.google.com/maps/search/?api=1&query=Kalanki+Kathmandu'
+  const mapLink = loc?.map_link || MAIN_MAP_LINK
   const image = loc?.image || '/images/interior-1.jpg'
   return (
     <section className="bg-page py-10 md:py-14" aria-labelledby="our-location-heading">
@@ -21,7 +22,7 @@ export default function OurLocation() {
             </span>
             <h2
               id="our-location-heading"
-              className="font-sans text-4xl font-extrabold italic tracking-tight text-[#1E1412] sm:text-[44px]"
+              className="font-sans text-4xl font-extrabold tracking-tight text-[#1E1412] sm:text-[44px]"
             >
               Our <span className="text-[#D10000]">Location</span>
             </h2>

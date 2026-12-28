@@ -36,22 +36,23 @@ export default function AboutStory() {
   const [missing, setMissing] = useState(false)
 
   return (
-    <section className="relative overflow-hidden bg-page py-20 md:py-28" aria-labelledby="about-story-title">
-      <div className="container-x grid items-center gap-12 lg:grid-cols-[1fr_1.05fr] lg:gap-8">
+    <section className="relative overflow-hidden bg-page py-12 sm:py-20 md:py-28" aria-labelledby="about-story-title">
+      {/* phones/tablets: photo left, story right · desktop: story left, photo right */}
+      <div className="container-x grid grid-cols-[0.9fr_1.1fr] items-center gap-3 sm:gap-8 lg:grid-cols-[1fr_1.05fr]">
         {/* ---------- copy ---------- */}
-        <div className="relative z-10 flex flex-col items-center text-center lg:items-start lg:text-left">
+        <div className="relative z-10 flex min-w-0 flex-col items-start text-left">
           <motion.p
             initial={{ opacity: 0, y: 12 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.6, ease }}
-            className="flex items-center gap-4 text-[15px] font-bold uppercase tracking-[0.08em]"
+            className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.08em] sm:gap-4 sm:text-[15px]"
             style={{ color: RED }}
           >
-            <span aria-hidden className="h-[3px] w-14 rounded-full bg-[#F2B705] md:w-20 lg:h-px lg:bg-[#D10000]" />
+            <span aria-hidden className="h-[3px] w-5 rounded-full bg-[#F2B705] sm:w-14 md:w-20 lg:h-px lg:bg-[#D10000]" />
             <Flame className="hidden h-7 w-7 fill-current lg:block" strokeWidth={1.5} aria-hidden />
             {aboutConfig.eyebrow}
-            <span aria-hidden className="h-[3px] w-14 rounded-full bg-[#F2B705] md:w-20 lg:h-px lg:bg-[#D10000]" />
+            <span aria-hidden className="hidden h-[3px] w-5 sm:block rounded-full bg-[#F2B705] sm:w-14 md:w-20 lg:h-px lg:bg-[#D10000]" />
           </motion.p>
 
           <motion.h2
@@ -60,7 +61,7 @@ export default function AboutStory() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.8, delay: 0.1, ease }}
-            className="mt-7 font-serif text-[40px] font-bold leading-[1.12] sm:text-[52px] lg:text-[clamp(48px,4.4vw,66px)]"
+            className="mt-3 font-serif text-[22px] font-bold leading-[1.15] sm:mt-7 sm:text-[38px] md:text-[46px] lg:text-[clamp(48px,4.4vw,66px)]"
             style={{ color: INK }}
           >
             {/* mobile / tablet */}
@@ -68,9 +69,9 @@ export default function AboutStory() {
               {aboutConfig.headingMobileLine1}
               <br />
               {aboutConfig.headingMobileLine2}{' '}
-              <span className="relative inline-block italic" style={{ color: RED }}>
+              <span className="relative inline-block" style={{ color: RED }}>
                 {aboutConfig.headingMobileAccent}
-                <svg viewBox="0 0 60 60" aria-hidden className="absolute -right-10 -top-3 h-9 w-9">
+                <svg viewBox="0 0 60 60" aria-hidden className="absolute -right-6 -top-2 hidden h-6 w-6 sm:-right-10 sm:-top-3 sm:block sm:h-9 sm:w-9">
                   <g stroke={YELLOW} strokeWidth="5" strokeLinecap="round">
                     <path d="M14 34 L30 14" />
                     <path d="M20 46 L48 38" />
@@ -84,7 +85,7 @@ export default function AboutStory() {
               {aboutConfig.headingDesktopLine1}
               <br />
               {aboutConfig.headingDesktopLine2}{' '}
-              <span className="relative inline-block italic" style={{ color: RED }}>
+              <span className="relative inline-block" style={{ color: RED }}>
                 {aboutConfig.headingDesktopAccent}
                 <Swoosh />
               </span>
@@ -98,7 +99,7 @@ export default function AboutStory() {
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.7, delay: 0.25, ease }}
-            className="mt-9 max-w-[560px] text-[17px] leading-[1.75] text-ink/80 md:text-lg lg:mt-7"
+            className="mt-4 max-w-[560px] text-[13px] leading-[1.6] text-ink/80 sm:mt-9 sm:text-[17px] sm:leading-[1.75] md:text-lg lg:mt-7"
           >
             <span className="lg:hidden">
               {aboutConfig.descriptionMobile}
@@ -108,31 +109,33 @@ export default function AboutStory() {
             </span>
           </motion.p>
 
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: 0.4, ease }}
-            className="mt-10"
-          >
-            <Link
-              to={aboutConfig.buttonLink || '/about'}
-              className="group inline-flex items-center gap-3 rounded-full px-10 py-4 text-xl font-bold text-white transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_8px_0_0_#FFC727,0_18px_30px_-12px_rgba(209,0,0,0.55)] active:translate-y-0.5 active:shadow-[0_2px_0_0_#FFC727] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#D10000]/30"
-              style={{ background: RED, boxShadow: '0 6px 0 0 #FFC727' }}
+          {(aboutConfig.isPageVisible !== false || (aboutConfig.buttonLink && aboutConfig.buttonLink !== '/about')) && (
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.6, delay: 0.4, ease }}
+              className="mt-4 sm:mt-10"
             >
-              {aboutConfig.buttonText || 'Our Story'}
-              <ArrowRight className="h-6 w-6 transition-transform duration-300 group-hover:translate-x-1.5" strokeWidth={2.4} aria-hidden />
-            </Link>
-          </motion.div>
+              <Link
+                to={aboutConfig.buttonLink || '/about'}
+                className="group inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold text-white sm:gap-3 sm:px-10 sm:py-4 sm:text-xl transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_8px_0_0_#FFC727,0_18px_30px_-12px_rgba(209,0,0,0.55)] active:translate-y-0.5 active:shadow-[0_2px_0_0_#FFC727] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#D10000]/30"
+                style={{ background: RED, boxShadow: '0 6px 0 0 #FFC727' }}
+              >
+                {aboutConfig.buttonText || 'Our Story'}
+                <ArrowRight className="h-4 w-4 transition-transform sm:h-6 sm:w-6 duration-300 group-hover:translate-x-1.5" strokeWidth={2.4} aria-hidden />
+              </Link>
+            </motion.div>
+          )}
         </div>
 
         {/* ---------- photo ---------- */}
         <motion.div
-          initial={{ opacity: 0, x: 50 }}
+          initial={{ opacity: 0, x: -30 }}
           whileInView={{ opacity: 1, x: 0 }}
           viewport={{ once: true, margin: '-80px' }}
           transition={{ duration: 0.9, ease }}
-          className="relative mx-auto w-full max-w-[680px]"
+          className="relative order-first mx-auto w-full min-w-0 max-w-[680px] lg:order-none"
         >
           {/* soft cream blob behind the subject */}
           <svg viewBox="0 0 600 520" aria-hidden className="absolute inset-[4%_0_6%_6%] -z-0 h-[90%] w-[94%] text-[#FBEBD6]">
@@ -146,7 +149,7 @@ export default function AboutStory() {
           <motion.svg
             viewBox="0 0 60 60"
             aria-hidden
-            className="absolute left-[30%] top-[6%] z-20 h-12 w-12 md:h-14 md:w-14"
+            className="absolute left-[30%] top-[6%] z-20 h-7 w-7 sm:h-12 sm:w-12 md:h-14 md:w-14"
             initial={{ opacity: 0, scale: 0.5 }}
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ once: true }}

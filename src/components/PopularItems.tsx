@@ -17,12 +17,22 @@ const BADGE_ICON: Record<string, typeof Star> = {
   'Must Try': Flame,
 }
 
+const gapOf = (el: HTMLElement) => parseFloat(getComputedStyle(el).columnGap) || 20
+
 /* ---------- section ---------- */
 export default function PopularItems() {
-  const { menuItems, popularConfig } = useSiteStore()
-  const POPULAR = menuItems
-    .filter((m) => m.is_popular && m.is_available)
-    .sort((a, b) => a.popular_order - b.popular_order)
+  const { menuItems, popularConfig, siteSettings } = useSiteStore()
+  const showPrices = siteSettings.showPrices !== false
+  const marked = menuItems.filter((m) => m.is_popular && m.is_available).sort((a, b) => a.popular_order - b.popular_order)
+  // Fewer than 4 marked popular → top up with other available dishes (best sellers first) so the row never looks empty.
+  const fill =
+    marked.length >= 4
+      ? []
+      : menuItems
+          .filter((m) => m.is_available && !m.is_popular)
+          .sort((a, b) => Number(b.bestseller) - Number(a.bestseller))
+          .slice(0, 4 - marked.length)
+  const POPULAR = [...marked, ...fill]
     .map((m) => ({
       item: {
         id: m.id,
@@ -54,7 +64,7 @@ export default function PopularItems() {
     const onScroll = () => {
       if (el.scrollWidth <= el.clientWidth + 4) return
       const w = el.firstElementChild?.getBoundingClientRect().width ?? el.clientWidth
-      setActiveCard(Math.min(POPULAR.length - 1, Math.round(el.scrollLeft / (w + 20))))
+      setActiveCard(Math.min(POPULAR.length - 1, Math.round(el.scrollLeft / (w + gapOf(el)))))
     }
     el.addEventListener('scroll', onScroll, { passive: true })
     return () => el.removeEventListener('scroll', onScroll)
@@ -64,7 +74,7 @@ export default function PopularItems() {
     const el = track.current
     if (!el) return
     const w = el.firstElementChild?.getBoundingClientRect().width ?? 310
-    el.scrollBy({ left: dir * (w + 20), behavior: 'smooth' })
+    el.scrollBy({ left: dir * (w + gapOf(el)), behavior: 'smooth' })
   }
 
   const goTo = (i: number) => {
@@ -116,7 +126,7 @@ export default function PopularItems() {
 
           <div
             ref={track}
-            className="-mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-4 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:px-2"
+            className="-mx-5 flex snap-x snap-mandatory scroll-px-5 gap-3 overflow-x-auto px-5 pb-4 pt-2 sm:gap-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:px-2"
             data-lenis-prevent-wheel
           >
             {POPULAR.map(({ item, image, alt, badge, Icon, rating, reviews }, i) => (
@@ -127,12 +137,12 @@ export default function PopularItems() {
                 viewport={{ once: true, margin: '-40px' }}
                 transition={{ duration: 0.5, delay: Math.min(i, 4) * 0.08, ease }}
                 onMouseEnter={() => setActiveCard(i)}
-                className={`group relative flex w-[275px] shrink-0 snap-start flex-col rounded-[26px] bg-white p-2.5 shadow-[0_16px_40px_-22px_rgba(110,20,0,0.45)] ring-1 transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_24px_50px_-22px_rgba(160,0,0,0.5)] sm:w-[295px] md:w-[305px] lg:w-[315px] ${
+                className={`group relative flex w-[calc(50%-6px)] shrink-0 snap-start flex-col rounded-[20px] bg-white p-1.5 sm:rounded-[26px] sm:p-2.5 shadow-[0_16px_40px_-22px_rgba(110,20,0,0.45)] ring-1 transition duration-300 hover:-translate-y-1.5 hover:shadow-[0_24px_50px_-22px_rgba(160,0,0,0.5)] sm:w-[295px] md:w-[305px] lg:w-[315px] ${
                   i === activeCard ? 'ring-[#C40000]/25' : 'ring-black/[0.04]'
                 }`}
               >
                 <Link to={`/menu?q=${encodeURIComponent(item.name)}`} className="block flex-1 rounded-[20px] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#C40000]/30">
-                  <div className="relative h-[225px] overflow-hidden rounded-[20px] bg-coal/5 sm:h-[240px]">
+                  <div className="relative h-[140px] overflow-hidden rounded-[16px] bg-coal/5 sm:h-[240px] sm:rounded-[20px]">
                     <img
                       src={image}
                       alt={alt}
@@ -142,31 +152,31 @@ export default function PopularItems() {
                       decoding="async"
                       className="h-full w-full object-cover transition duration-700 ease-out group-hover:scale-105"
                     />
-                    <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold shadow-md sm:text-sm" style={{ background: YELLOW, color: MAROON }}>
-                      <Icon className="h-4 w-4 fill-[#C40000] text-[#C40000]" aria-hidden />
+                    <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-bold shadow-md sm:left-3 sm:top-3 sm:gap-1.5 sm:px-3.5 sm:py-1.5 sm:text-sm" style={{ background: YELLOW, color: MAROON }}>
+                      <Icon className="h-3 w-3 fill-[#C40000] text-[#C40000] sm:h-4 sm:w-4" aria-hidden />
                       {badge}
                     </span>
                   </div>
-                  <h3 className="truncate px-3 pt-4 text-[19px] font-extrabold leading-tight text-coal sm:text-[21px]">{item.name}</h3>
-                  <p className="mt-1.5 line-clamp-2 px-3 text-sm leading-relaxed text-ink/70">{item.desc}</p>
+                  <h3 className="line-clamp-2 px-1.5 pt-2.5 text-[13px] font-extrabold leading-tight text-coal sm:truncate sm:px-3 sm:pt-4 sm:text-[21px]">{item.name}</h3>
+                  <p className="mt-1.5 hidden px-3 text-sm leading-relaxed text-ink/70 sm:line-clamp-2">{item.desc}</p>
                 </Link>
 
-                <div className="mt-3 flex items-center justify-between px-3 pb-1">
-                  <span className="rounded-full bg-[#FDE4DC] px-4 py-1.5 text-lg font-extrabold sm:text-xl" style={{ color: RED_TEXT }}>
+                {showPrices && <div className="mt-2 flex items-center justify-between px-1.5 pb-1 sm:mt-3 sm:px-3">
+                  <span className="rounded-full bg-[#FDE4DC] px-2.5 py-1 text-sm font-extrabold sm:px-4 sm:py-1.5 sm:text-xl" style={{ color: RED_TEXT }}>
                     NRS {item.price}
                   </span>
-                </div>
+                </div>}
 
-                <div className="flex items-center justify-between px-3 pb-2.5 pt-2">
-                  <div className="flex items-center gap-1" aria-label={`Rated ${rating} out of 5 from ${reviews} reviews`}>
+                <div className="flex items-center justify-between gap-1 px-1.5 pb-1.5 pt-1.5 sm:px-3 sm:pb-2.5 sm:pt-2">
+                  <div className="flex items-center gap-0.5 sm:gap-1" aria-label={`Rated ${rating} out of 5 from ${reviews} reviews`}>
                     {[1, 2, 3, 4, 5].map((n) => (
                       <Star
                         key={n}
-                        className={`h-4 w-4 ${n <= Math.round(rating) ? 'fill-[#FFB800] text-[#FFB800]' : 'fill-black/10 text-black/10'}`}
+                        className={`h-3 w-3 sm:h-4 sm:w-4 ${n <= Math.round(rating) ? 'fill-[#FFB800] text-[#FFB800]' : 'fill-black/10 text-black/10'}`}
                         aria-hidden
                       />
                     ))}
-                    <span className="ml-1 text-xs font-semibold text-ink/60">({reviews})</span>
+                    <span className="ml-0.5 text-[10px] font-semibold text-ink/60 sm:ml-1 sm:text-xs">({reviews})</span>
                   </div>
 
                   <motion.button
@@ -175,9 +185,9 @@ export default function PopularItems() {
                     onClick={() => setLiked((l) => ({ ...l, [item.id]: !l[item.id] }))}
                     aria-pressed={!!liked[item.id]}
                     aria-label={liked[item.id] ? `Remove ${item.name} from favourites` : `Add ${item.name} to favourites`}
-                    className="grid h-10 w-10 place-items-center rounded-full bg-[#FFF5F2] transition hover:bg-[#FDE4DC]"
+                    className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#FFF5F2] transition hover:bg-[#FDE4DC] sm:h-10 sm:w-10"
                   >
-                    <Heart className={`h-5 w-5 transition sm:h-6 sm:w-6 ${liked[item.id] ? 'fill-[#C40000]' : ''}`} style={{ color: RED_TEXT }} strokeWidth={2.2} />
+                    <Heart className={`h-4 w-4 transition sm:h-6 sm:w-6 ${liked[item.id] ? 'fill-[#C40000]' : ''}`} style={{ color: RED_TEXT }} strokeWidth={2.2} />
                   </motion.button>
                 </div>
               </motion.article>
@@ -194,21 +204,21 @@ export default function PopularItems() {
               aria-selected={i === activeCard}
               aria-label={`Show ${p.item.name}`}
               onClick={() => goTo(i)}
-              className="h-3 rounded-full transition-all duration-300"
+              className="relative h-3 rounded-full transition-all duration-300 before:absolute before:-inset-x-1 before:-inset-y-3 before:content-['']"
               style={{ width: i === activeCard ? 26 : 12, background: i === activeCard ? RED_TEXT : '#EAD3BF' }}
             />
           ))}
         </div>
 
-        <div className="mt-9 flex justify-center">
+        <div className="mt-7 flex justify-center sm:mt-9">
           <motion.div whileHover={{ y: -3 }} whileTap={{ scale: 0.97 }}>
             <Link
               to={popularConfig.buttonLink || '/menu'}
-              className="group inline-flex items-center gap-4 rounded-full px-14 py-4 text-xl font-extrabold text-white shadow-[0_8px_0_-2px_#6E0000,0_18px_30px_-14px_rgba(110,0,0,0.7)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#C40000]/30 md:text-2xl"
+              className="group inline-flex items-center gap-2.5 rounded-full px-8 py-3 text-base font-extrabold text-white shadow-[0_5px_0_-1px_#6E0000,0_12px_22px_-12px_rgba(110,0,0,0.7)] sm:gap-4 sm:px-14 sm:py-4 sm:text-xl sm:shadow-[0_8px_0_-2px_#6E0000,0_18px_30px_-14px_rgba(110,0,0,0.7)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#C40000]/30 md:text-2xl"
               style={{ background: `linear-gradient(180deg, #B00000, ${RED})` }}
             >
               {popularConfig.buttonText || 'View All'}
-              <ArrowRight className="h-6 w-6 transition-transform duration-300 group-hover:translate-x-1.5" strokeWidth={2.6} aria-hidden />
+              <ArrowRight className="h-5 w-5 transition-transform sm:h-6 sm:w-6 duration-300 group-hover:translate-x-1.5" strokeWidth={2.6} aria-hidden />
             </Link>
           </motion.div>
         </div>

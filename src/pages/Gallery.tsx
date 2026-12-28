@@ -29,7 +29,7 @@ export default function Gallery() {
       <section className="bg-page py-24">
         <div className="container-x">
           <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-end">
-            <SectionTitle eyebrow="Look inside" title="Food, Faces &" accent="Flames" />
+            <SectionTitle eyebrow="Look inside" title="Food, Faces and" accent="Flames" />
             <div className="flex flex-wrap gap-2 rounded-full bg-cream p-1.5">
               {CATS.map((c) => (
                 <button key={c} onClick={() => setCat(c)} className={`relative rounded-full px-5 py-2.5 text-sm font-semibold transition ${cat === c ? 'text-white' : 'text-coal hover:text-brand'}`}>

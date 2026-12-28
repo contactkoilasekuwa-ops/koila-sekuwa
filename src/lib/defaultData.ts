@@ -54,7 +54,7 @@ export interface HeroTextShrink {
   color: string
 }
 
-export type HeroFxPreset = 'coal-smoke' | 'lantern-steam' | 'none'
+export type HeroFxPreset = 'grill' | 'food-steam' | 'coal-smoke' | 'lantern-steam' | 'none'
 
 export interface HeroBannerItem {
   id: string
@@ -65,6 +65,8 @@ export interface HeroBannerItem {
   brandAccent: string
   mainHeading: string
   nepaliHeading: string
+  /** Classic slides: optional short line under the heading. */
+  tagline?: string
   buttonText: string
   /** Legacy / custom link. Used when buttonTarget is missing or 'custom'. */
   buttonLink: string
@@ -86,10 +88,13 @@ export interface HeroBannerItem {
   /** Vertical point (0–1 of the visible artwork) kept centred when the slide is cropped to fit. */
   focusY?: number
   textShrink?: HeroTextShrink
+  /** Phones: show the text block and the photo stacked, as two views of the artwork (% regions). */
+  mobileSplit?: { text: HeroRect; photo: HeroRect; bg: string }
   fxPreset?: HeroFxPreset
 }
 
 export interface AboutConfig {
+  isPageVisible?: boolean
   eyebrow: string
   headingDesktopLine1: string
   headingDesktopLine2: string
@@ -104,6 +109,18 @@ export interface AboutConfig {
   buttonText: string
   buttonLink: string
   milestones: { year: string; title: string; description: string }[]
+  /** About page: the founder section */
+  founder: FounderConfig
+}
+
+export interface FounderConfig {
+  eyebrow: string
+  heading: string
+  /** paragraphs separated by a blank line */
+  story: string
+  name: string
+  role: string
+  image: string
 }
 
 export interface PopularConfig {
@@ -151,6 +168,8 @@ export interface SiteSettingsConfig {
   phone: string
   tollFree: string
   whatsapp: string
+  /** Number the Contact form's "Send on WhatsApp" button messages (digits, with country code). */
+  formWhatsapp: string
   email: string
   address: string
   hours: string
@@ -173,6 +192,16 @@ export interface SiteSettingsConfig {
   seoDescription: string
   cloudinaryCloudName: string
   cloudinaryUploadPreset: string
+  /** Navbar colour scheme id (see components/navThemes.ts) */
+  navTheme: string
+  /** Show dish & package prices on the website. Off = no price anywhere. */
+  showPrices: boolean
+  /** Google Reviews section: your star rating & total reviews as shown on Google (0 = hide), and your Google listing link. */
+  googleRating: number
+  googleReviewCount: number
+  googleReviewsUrl: string
+  /** Page background id (see components/navThemes.ts) */
+  pageBg: string
 }
 
 export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
@@ -187,7 +216,16 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
   { id: 'gallery', label: 'Moments by the Fire (Gallery)', visible: true, order: 9 },
 ]
 
-/* Artwork slides are 1672x941 with a 110px mock navbar on top → cropTop 11.69%, visible height 831px. */
+/** KOiLA SEKUWA, Devkota Sadak, Kathmandu — the main outlet's pin. */
+export const MAIN_LOCATION_NAME = 'Devkota Sadak, Kathmandu'
+export const MAIN_ADDRESS = 'KOiLA SEKUWA, Devkota Sadak, Kathmandu 44600'
+export const MAIN_MAP_LINK = 'https://maps.app.goo.gl/6cdU7Dgc2416n7iD7'
+export const MAIN_MAP_EMBED =
+  'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3532.5!2d85.338135!3d27.6980685!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x39eb19f44bfa747d%3A0x9da51967239b8fbc!2sKOiLA%20SEKUWA!5e0!3m2!1sen!2snp'
+/** Old placeholder map values (Kalanki, raw coordinate-only query, or generic search query) are swapped for the exact place pin. */
+export const isOldMap = (v?: string | null) =>
+  !v || /kalanki|27\.6980685,85\.338135|q=KOiLA\+SEKUWA/i.test(v)
+
 export const DEFAULT_HERO_BANNERS: HeroBannerItem[] = [
   {
     id: 'hero-1',
@@ -208,59 +246,41 @@ export const DEFAULT_HERO_BANNERS: HeroBannerItem[] = [
   },
   {
     id: 'hero-fish-tash',
-    variant: 'image',
+    variant: 'classic',
     subtitle: 'Welcome to',
     brandTitle: 'KOILA',
     brandAccent: 'SEKUWA',
-    mainHeading: 'धुवाँको सुगन्धमा',
-    nepaliHeading: 'Fish Tash',
+    mainHeading: 'माछा खाने मन छ?',
+    nepaliHeading: 'फिस तास छ नि!',
+    tagline: 'कोइलामा पोलेको ताजा माछा — मसला र धुवाँको मज्जा',
     buttonText: 'Explore Menu',
     buttonLink: '/menu',
     buttonTarget: { type: 'all' },
-    desktopImage: '/images/hero-slide-fish-tash.webp',
-    mobileImage: '/images/hero-slide-fish-tash.webp',
+    desktopImage: '/images/fisstass.webp',
+    mobileImage: '/images/fisstass.webp',
     displayOrder: 2,
     isActive: true,
     holdSeconds: 5,
-    cropTop: 11.69,
-    buttonRect: { x: 9.3, y: 72.6, w: 21.2, h: 9.4 },
-    photoFrom: 44,
-    focusY: 0.45,
-    textShrink: { scale: 0.8, originX: 4, originY: 43, text: { x: 1.5, y: 4.5, w: 47.5, h: 67 }, cover: '0,0 54,0 54,42 51.5,50 49.5,54 47.5,60 45,64 42,66.5 33,70 33,84 0,84', color: '#18181a' },
-    textBands: [
-      { x: 6, y: 7, w: 37.5, h: 14, effect: 'wipe' },
-      { x: 6.5, y: 21, w: 43, h: 19.5, effect: 'rise' },
-      { x: 3, y: 35, w: 47, h: 26, effect: 'pop' },
-      { x: 8.4, y: 56, w: 35.5, h: 14.5, effect: 'rise' },
-    ],
-    fxPreset: 'coal-smoke',
+    fxPreset: 'food-steam',
   },
   {
     id: 'hero-family',
-    variant: 'image',
-    subtitle: '',
+    variant: 'classic',
+    subtitle: 'Welcome to',
     brandTitle: 'KOILA',
     brandAccent: 'SEKUWA',
-    mainHeading: 'Pariwar सँगको खास स्वाद',
-    nepaliHeading: 'Sekuwa | Fish Tash | Momo',
+    mainHeading: 'आज परिवारसँग?',
+    nepaliHeading: 'कोइला जाऔं!',
+    tagline: 'Sekuwa · Fish Tash · Momo — सबै एउटै टेबलमा',
     buttonText: 'Explore Menu',
     buttonLink: '/menu',
     buttonTarget: { type: 'all' },
-    desktopImage: '/images/hero-slide-family.webp',
-    mobileImage: '/images/hero-slide-family.webp',
+    desktopImage: '/images/family.webp',
+    mobileImage: '/images/family.webp',
     displayOrder: 3,
     isActive: true,
     holdSeconds: 5,
-    cropTop: 11.69,
-    buttonRect: { x: 3.6, y: 61.2, w: 21, h: 10.2 },
-    photoFrom: 37,
-    focusY: 0.44,
-    textBands: [
-      { x: 4.5, y: 11, w: 31.5, h: 17, effect: 'wipe' },
-      { x: 7, y: 25, w: 28.5, h: 13.5, effect: 'rise' },
-      { x: 1.8, y: 35.5, w: 35.5, h: 22, effect: 'pop' },
-    ],
-    fxPreset: 'lantern-steam',
+    fxPreset: 'food-steam',
   },
 ]
 
@@ -280,23 +300,31 @@ export function heroButtonHref(b: Pick<HeroBannerItem, 'buttonLink' | 'buttonTar
   }
 }
 
+/** Old saved Fish Tash / Family slides used flat artwork images — swap in the redesigned live-text slide, keeping the admin's choices. */
+function redesignOldArtwork(b: HeroBannerItem): HeroBannerItem {
+  const def = DEFAULT_HERO_BANNERS.find((d) => d.id === b.id)
+  if (!def || !b.desktopImage?.startsWith('/images/hero-slide-')) return b
+  return { ...def, isActive: b.isActive, displayOrder: b.displayOrder, holdSeconds: b.holdSeconds, buttonText: b.buttonText, buttonLink: b.buttonLink, buttonTarget: b.buttonTarget }
+}
+
 /**
  * Hero banners saved before the slider existed have no `variant`. Keep them first (as classic
  * slides, unchanged) and add the artwork slides after them.
  */
 export function upgradeHeroBanners(stored: HeroBannerItem[]): HeroBannerItem[] {
   if (!Array.isArray(stored) || !stored.length) return DEFAULT_HERO_BANNERS
-  if (stored.some((b) => b.variant)) return stored
-  const artwork = DEFAULT_HERO_BANNERS.filter((b) => b.variant === 'image')
+  if (stored.some((b) => b.variant)) return stored.map(redesignOldArtwork)
+  const artwork = DEFAULT_HERO_BANNERS.filter((b) => b.id !== 'hero-1')
   const classic = [...stored].sort((a, b) => a.displayOrder - b.displayOrder).map((b, i) => ({ ...b, variant: 'classic' as const, displayOrder: i + 1 }))
   return [...classic, ...artwork.map((b, i) => ({ ...b, displayOrder: classic.length + i + 1 }))]
 }
 
 export const DEFAULT_ABOUT: AboutConfig = {
+  isPageVisible: true,
   eyebrow: 'About Us',
   headingDesktopLine1: 'Our Story, Served',
   headingDesktopLine2: 'with',
-  headingDesktopAccent: 'Smoke & Spice',
+  headingDesktopAccent: 'Smoke and Spice',
   headingMobileLine1: 'The Story Behind',
   headingMobileLine2: 'Koila',
   headingMobileAccent: 'Sekuwa',
@@ -315,6 +343,15 @@ export const DEFAULT_ABOUT: AboutConfig = {
     { year: '2021', title: 'Catering & events', description: 'Live koila counters at weddings, corporate events and festivals.' },
     { year: '2026', title: '5+ outlets & franchise', description: 'Expanding across Nepal with partners who share our love for fire.' },
   ],
+  founder: {
+    eyebrow: 'Our Founder',
+    heading: 'The Founder of Koila Sekuwa',
+    story:
+      'Koila Sekuwa began with one simple belief — that real sekuwa needs real charcoal, honest spices and a lot of patience at the grill.\n\nWhat started as a single koila grill and a family marinade has grown into a place where families and friends come together over smoky, flame-kissed flavours. That same passion still guides every skewer we serve today.',
+    name: 'Riyuk Kushwaha',
+    role: 'Founder, Koila Sekuwa',
+    image: '/images/founder.png',
+  },
 }
 
 export const DEFAULT_POPULAR_CONFIG: PopularConfig = {
@@ -351,16 +388,17 @@ export const DEFAULT_SECTIONS_META: HomepageSectionsMeta = {
 export const DEFAULT_SITE_SETTINGS: SiteSettingsConfig = {
   siteName: BRAND.name,
   tagline: BRAND.tagline,
-  logoUrl: '/logo.png',
-  faviconUrl: '/logo.png',
+  logoUrl: '/logo.webp',
+  faviconUrl: '/logo.webp',
   phone: '+977 9802349767',
   tollFree: BRAND.tollFree,
   whatsapp: '9779802349767',
+  formWhatsapp: '9779860119198',
   email: 'info@koilasekuwa.com',
-  address: 'Ring Road, Kalanki-14, Kathmandu, Nepal',
+  address: MAIN_ADDRESS,
   hours: 'Sun – Sat : 11:00 AM – 10:00 PM',
-  mapLink: 'https://www.google.com/maps/search/?api=1&query=Kalanki+Kathmandu',
-  mapEmbed: 'https://maps.google.com/maps?q=Kalanki,Kathmandu,Nepal&z=15&output=embed',
+  mapLink: MAIN_MAP_LINK,
+  mapEmbed: MAIN_MAP_EMBED,
   socials: { ...BRAND.socials },
   navLinks: [
     { label: 'Home', to: '/', visible: true },
@@ -375,11 +413,17 @@ export const DEFAULT_SITE_SETTINGS: SiteSettingsConfig = {
   newsletterSubheading: 'New dishes, festive deals and events — straight to your inbox.',
   copyrightText: 'Copyright © 2026 Koila Sekuwa Pvt. Ltd. All Rights Reserved.',
   floatingCallEnabled: true,
-  floatingCallNumber: '+977 9802349767',
+  floatingCallNumber: '9718240999',
   seoTitle: 'Koila Sekuwa | Authentic Charcoal Grilled Sekuwa',
   seoDescription: 'Koila Sekuwa — authentic Nepali charcoal-grilled sekuwa. Smoky, spicy, slow-fired over real koila (coal).',
   cloudinaryCloudName: '',
   cloudinaryUploadPreset: '',
+  navTheme: 'red',
+  showPrices: true,
+  googleRating: 0,
+  googleReviewCount: 0,
+  googleReviewsUrl: MAIN_MAP_LINK,
+  pageBg: 'cream',
 }
 
 export const DEFAULT_POPULAR_IDS = [1, 14, 41, 2, 3, 4, 21, 13, 5]

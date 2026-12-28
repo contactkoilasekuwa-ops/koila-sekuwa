@@ -6,6 +6,11 @@ import {
   DEFAULT_ABOUT,
   DEFAULT_BESTSELLERS_CONFIG,
   DEFAULT_HERO_BANNERS,
+  MAIN_ADDRESS,
+  MAIN_LOCATION_NAME,
+  MAIN_MAP_EMBED,
+  MAIN_MAP_LINK,
+  isOldMap,
   DEFAULT_HOME_SECTIONS,
   DEFAULT_POPULAR_CONFIG,
   DEFAULT_POPULAR_IDS,
@@ -203,16 +208,16 @@ const FALLBACK_MENU: DbMenuItem[] = MENU.map((m, i) => {
 const FALLBACK_LOCATIONS: DbLocation[] = [
   {
     id: 'kalanki',
-    name: 'Kalanki, Kathmandu',
+    name: MAIN_LOCATION_NAME,
     area: 'Kathmandu',
-    address: 'Ring Road, Kalanki-14 (Opposite to Bus Park)',
+    address: MAIN_ADDRESS,
     description: 'Visit our outlet and enjoy authentic Koila Sekuwa, delicious food, and a great dine-in experience.',
     phone: '+977 9802349767',
     hours: 'Sun – Sat : 11:00 AM – 10:00 PM',
     image: '/images/interior-1.jpg',
     additional_images: ['/images/interior-2.jpg', '/images/interior-3.jpg'],
-    map_link: 'https://www.google.com/maps/search/?api=1&query=Kalanki+Kathmandu',
-    map_embed: 'https://maps.google.com/maps?q=Kalanki,Kathmandu,Nepal&z=15&output=embed',
+    map_link: MAIN_MAP_LINK,
+    map_embed: MAIN_MAP_EMBED,
     is_primary: true,
     is_active: true,
     display_order: 1,
@@ -367,7 +372,18 @@ export function SiteStoreProvider({ children }: { children: ReactNode }) {
 
       setCategories((catRes.data ?? []) as DbCategory[])
       setMenuItems((menuRes.data ?? []) as DbMenuItem[])
-      setLocations((locRes.data ?? []) as DbLocation[])
+      setLocations(
+        ((locRes.data ?? []) as DbLocation[]).map((l) =>
+          l.is_primary
+            ? {
+                ...l,
+                name: isOldMap(l.name) ? MAIN_LOCATION_NAME : l.name,
+                address: isOldMap(l.address) ? MAIN_ADDRESS : l.address,
+                map_link: isOldMap(l.map_link) ? MAIN_MAP_LINK : l.map_link, map_embed: isOldMap(l.map_embed) ? MAIN_MAP_EMBED : l.map_embed,
+              }
+            : l,
+        ),
+      )
       
       // Fix: Always use database data as source of truth
       console.log('📊 SITESTORE: Offers from database:', {
@@ -386,11 +402,19 @@ export function SiteStoreProvider({ children }: { children: ReactNode }) {
         const map = Object.fromEntries(setRes.data.map((r) => [r.key, r.value]))
         if (map.home_sections) setHomeSections(map.home_sections as HomeSectionConfig[])
         if (map.hero_banners) setHeroBanners(upgradeHeroBanners(map.hero_banners as HeroBannerItem[]))
-        if (map.about_config) setAboutConfig({ ...DEFAULT_ABOUT, ...map.about_config })
+        if (map.about_config) setAboutConfig({ ...DEFAULT_ABOUT, ...map.about_config, founder: { ...DEFAULT_ABOUT.founder, ...map.about_config.founder } })
         if (map.popular_config) setPopularConfig({ ...DEFAULT_POPULAR_CONFIG, ...map.popular_config })
         if (map.bestsellers_config) setBestsellersConfig({ ...DEFAULT_BESTSELLERS_CONFIG, ...map.bestsellers_config })
         if (map.sections_meta) setSectionsMeta({ ...DEFAULT_SECTIONS_META, ...map.sections_meta })
-        if (map.site_settings) setSiteSettings({ ...DEFAULT_SITE_SETTINGS, ...map.site_settings })
+        if (map.site_settings) {
+          const ss = { ...DEFAULT_SITE_SETTINGS, ...map.site_settings } as SiteSettingsConfig
+          if (isOldMap(ss.mapLink)) ss.mapLink = MAIN_MAP_LINK
+          if (isOldMap(ss.mapEmbed)) ss.mapEmbed = MAIN_MAP_EMBED
+          if (isOldMap(ss.address)) ss.address = MAIN_ADDRESS
+          if (!ss.logoUrl || ss.logoUrl === '/logo.png') ss.logoUrl = '/logo.webp'
+          if (!ss.faviconUrl || ss.faviconUrl === '/logo.png') ss.faviconUrl = '/logo.webp'
+          setSiteSettings(ss)
+        }
       }
     } catch {
       setDbReady(false)

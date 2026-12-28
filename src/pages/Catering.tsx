@@ -1,4 +1,5 @@
 import { motion } from 'framer-motion'
+import { useSiteStore } from '../lib/siteStore'
 import { Building2, Cake, Check, Heart, PartyPopper } from 'lucide-react'
 import { PageHero, Reveal, SectionTitle, ease, fadeUp, stagger } from '../components/ui'
 import EnquiryForm from '../components/EnquiryForm'
@@ -17,9 +18,10 @@ const PACKAGES = [
 ]
 
 export default function Catering() {
+  const showPrices = useSiteStore().siteSettings.showPrices !== false
   return (
     <>
-      <PageHero eyebrow="Catering & Events" title="Bring the Koila" accent="to Your Party" image="/images/people-dining.jpg" />
+      <PageHero eyebrow="Catering and Events" title="Bring the Koila" accent="to Your Party" image="/images/people-dining.jpg" />
 
       <section className="bg-page py-24">
         <div className="container-x">
@@ -55,7 +57,7 @@ export default function Catering() {
               >
                 {p.hot && <span className="absolute -top-4 left-1/2 -translate-x-1/2 rounded-full bg-gold px-5 py-1.5 text-sm font-bold text-coal">Most Popular</span>}
                 <p className={`text-sm font-bold uppercase tracking-[0.25em] ${p.hot ? 'text-gold' : 'text-brand'}`}>{p.n}</p>
-                <p className="mt-4 text-5xl font-extrabold">{p.p}<span className={`text-base font-medium ${p.hot ? 'text-white/70' : 'text-ink/50'}`}> {p.u}</span></p>
+                <p className={`mt-4 font-extrabold ${showPrices ? "text-5xl" : "text-3xl"}`}>{showPrices ? p.p : 'On request'}{showPrices && <span className={`text-base font-medium ${p.hot ? 'text-white/70' : 'text-ink/50'}`}> {p.u}</span>}</p>
                 <ul className="mt-8 space-y-3">
                   {p.f.map((f) => (
                     <li key={f} className="flex items-center gap-3">

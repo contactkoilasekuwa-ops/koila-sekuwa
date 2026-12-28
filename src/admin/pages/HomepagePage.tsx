@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowDown, ArrowUp, ExternalLink, Eye, EyeOff, Plus, Save } from 'lucide-react'
+import { ExternalLink, Save } from 'lucide-react'
 import HeroSlideEditor from '../HeroSlideEditor'
 import { supabase } from '../../lib/supabase'
 import { useSiteStore } from '../../lib/siteStore'
@@ -7,13 +7,11 @@ import type {
   BestsellersConfig,
   HeroBannerItem,
   HomepageSectionsMeta,
-  HomeSectionConfig,
 } from '../../lib/defaultData'
-import { AdminCard, AdminHeader, ConfirmModal, ToastBanner, getErrorMessage } from '../AdminUI'
+import { AdminCard, AdminHeader, ToastBanner, getErrorMessage } from '../AdminUI'
 
 export default function HomepagePage() {
   const {
-    homeSections,
     heroBanners,
     categories,
     menuItems,
@@ -23,56 +21,17 @@ export default function HomepagePage() {
     logActivity,
   } = useSiteStore()
 
-  const [sections, setSections] = useState<HomeSectionConfig[]>(homeSections)
   const [banners, setBanners] = useState<HeroBannerItem[]>(heroBanners)
   const [bestCfg, setBestCfg] = useState<BestsellersConfig>(bestsellersConfig)
   const [meta, setMeta] = useState<HomepageSectionsMeta>(sectionsMeta)
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null)
-  const [deleteBannerId, setDeleteBannerId] = useState<string | null>(null)
 
   useEffect(() => {
-    setSections([...homeSections].sort((a, b) => a.order - b.order))
     setBanners([...heroBanners].sort((a, b) => a.displayOrder - b.displayOrder))
     setBestCfg(bestsellersConfig)
     setMeta(sectionsMeta)
-  }, [homeSections, heroBanners, bestsellersConfig, sectionsMeta])
-
-  const moveSection = (idx: number, dir: -1 | 1) => {
-    const next = [...sections]
-    const target = idx + dir
-    if (target < 0 || target >= next.length) return
-    ;[next[idx], next[target]] = [next[target], next[idx]]
-    setSections(next.map((s, i) => ({ ...s, order: i + 1 })))
-  }
-
-  const toggleSection = (id: string) => {
-    setSections((prev) => prev.map((s) => (s.id === id ? { ...s, visible: !s.visible } : s)))
-  }
-
-  const addBanner = (variant: 'image' | 'classic') => {
-    setBanners((prev) => [
-      ...prev,
-      {
-        id: `hero-${Date.now()}`,
-        variant,
-        holdSeconds: 5,
-        buttonTarget: { type: 'all' },
-        fxPreset: variant === 'image' ? 'none' : undefined,
-        subtitle: 'Welcome to',
-        brandTitle: 'KOILA',
-        brandAccent: 'SEKUWA',
-        mainHeading: 'सेकुवा खाने मुड छ?',
-        nepaliHeading: 'कोइला छ नि!',
-        buttonText: 'Explore Menu',
-        buttonLink: '/menu',
-        desktopImage: variant === 'image' ? '' : '/images/hero-person-1536.webp',
-        mobileImage: variant === 'image' ? '' : '/images/hero-person-900.webp',
-        displayOrder: prev.length + 1,
-        isActive: true,
-      },
-    ])
-  }
+  }, [heroBanners, bestsellersConfig, sectionsMeta])
 
   const moveBanner = (idx: number, dir: -1 | 1) => {
     const target = idx + dir
@@ -90,7 +49,6 @@ export default function HomepagePage() {
     setSaving(true)
     try {
       const { error } = await supabase.from('site_settings').upsert([
-        { key: 'home_sections', value: sections },
         { key: 'hero_banners', value: banners },
         { key: 'bestsellers_config', value: bestCfg },
         { key: 'sections_meta', value: meta },
@@ -134,79 +92,12 @@ export default function HomepagePage() {
       />
 
       <div className="space-y-6">
-        {/* Section Order & Visibility */}
-        <AdminCard>
-          <h2 className="text-lg font-bold text-black">Section Visibility & Display Order</h2>
-          <p className="mt-1 text-xs text-gray-600">Show/hide sections or reorder how they appear on the homepage.</p>
-          <div className="mt-4 space-y-2">
-            {sections.map((s, idx) => (
-              <div
-                key={s.id}
-                className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 px-4 py-2.5"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="grid h-6 w-6 place-items-center rounded bg-[#FFD21F] text-xs font-bold text-black">
-                    {idx + 1}
-                  </span>
-                  <span className="text-sm font-semibold text-black">{s.label}</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => moveSection(idx, -1)}
-                    disabled={idx === 0}
-                    className="rounded border border-gray-300 bg-white p-1.5 text-black hover:bg-gray-100 disabled:opacity-40"
-                    title="Move up"
-                  >
-                    <ArrowUp className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveSection(idx, 1)}
-                    disabled={idx === sections.length - 1}
-                    className="rounded border border-gray-300 bg-white p-1.5 text-black hover:bg-gray-100 disabled:opacity-40"
-                    title="Move down"
-                  >
-                    <ArrowDown className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => toggleSection(s.id)}
-                    className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-bold ${
-                      s.visible ? 'bg-[#FFD21F] text-black' : 'bg-gray-200 text-gray-700'
-                    }`}
-                  >
-                    {s.visible ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                    {s.visible ? 'Visible' : 'Hidden'}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        </AdminCard>
-
         {/* Hero Section */}
         <AdminCard>
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-lg font-bold text-black">Hero Slider</h2>
-              <p className="mt-1 text-xs text-gray-600">Active slides play in this order and loop automatically. Choose where each slide's Explore Menu button goes.</p>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => addBanner('image')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#FFD21F] px-3 py-2 text-xs font-bold text-black hover:bg-[#f2c40f]"
-              >
-                <Plus className="h-4 w-4" /> Add Artwork Slide
-              </button>
-              <button
-                type="button"
-                onClick={() => addBanner('classic')}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-2 text-xs font-bold text-black hover:bg-gray-50"
-              >
-                <Plus className="h-4 w-4" /> Add Classic Slide
-              </button>
+              <p className="mt-1 text-xs text-gray-600">Active slides play in this order and loop automatically. Use the Active switch to show or hide a slide, and choose where each slide's Explore Menu button goes.</p>
             </div>
           </div>
 
@@ -221,7 +112,6 @@ export default function HomepagePage() {
                 menuItems={menuItems}
                 onChange={(patch) => updateBanner(b.id, patch)}
                 onMove={(dir) => moveBanner(idx, dir)}
-                onDelete={banners.length > 1 ? () => setDeleteBannerId(b.id) : undefined}
               />
             ))}
           </div>
@@ -306,17 +196,6 @@ export default function HomepagePage() {
           </div>
         </AdminCard>
       </div>
-
-      <ConfirmModal
-        open={!!deleteBannerId}
-        title="Delete Hero Banner"
-        message="Are you sure you want to remove this hero banner?"
-        onCancel={() => setDeleteBannerId(null)}
-        onConfirm={() => {
-          setBanners((prev) => prev.filter((b) => b.id !== deleteBannerId))
-          setDeleteBannerId(null)
-        }}
-      />
 
       <ToastBanner message={toast?.msg ?? null} type={toast?.type} onClose={() => setToast(null)} />
     </div>

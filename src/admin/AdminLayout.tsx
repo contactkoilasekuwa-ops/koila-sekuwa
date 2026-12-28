@@ -15,9 +15,9 @@ import {
   MapPin,
   Menu,
   MessageSquare,
+  Palette,
   Settings,
   Star,
-  Users,
   UtensilsCrossed,
   X,
 } from 'lucide-react'
@@ -26,13 +26,13 @@ import { useAuth } from '../lib/auth'
 const NAV_ITEMS = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/admin/homepage', label: 'Homepage', icon: Home },
+  { to: '/admin/theme', label: 'Theme & Colours', icon: Palette },
   { to: '/admin/menu', label: 'Menu Items', icon: UtensilsCrossed },
   { to: '/admin/categories', label: 'Categories', icon: FolderKanban },
   { to: '/admin/popular', label: 'Popular Items', icon: Flame },
   { to: '/admin/about', label: 'About Us', icon: Info },
   { to: '/admin/locations', label: 'Locations', icon: MapPin },
   { to: '/admin/reviews', label: 'Customer Reviews', icon: Star },
-  { to: '/admin/happy-members', label: 'Happy Members', icon: Users },
   { to: '/admin/articles', label: 'Articles & Blogs', icon: FileText },
   { to: '/admin/gallery', label: 'Gallery', icon: ImageIcon },
   { to: '/admin/offers', label: 'Offers', icon: BadgePercent },
@@ -74,10 +74,8 @@ export default function AdminLayout() {
         <div className="flex h-16 items-center justify-between border-b border-gray-200 px-4">
           {!collapsed && (
             <Link to="/admin" className="flex items-center gap-2.5">
-              <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#C80000] text-[#FFD21F]">
-                <Flame className="h-4 w-4" />
-              </span>
-              <span className="font-bold text-black">Koila Admin</span>
+              <img src="/logo.webp" alt="Koila Sekuwa" className="h-10 w-auto" />
+              <span className="font-bold text-black">Admin</span>
             </Link>
           )}
           <button
@@ -129,7 +127,9 @@ export default function AdminLayout() {
           <div className="fixed inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
           <aside className="relative z-10 flex w-64 flex-col bg-white shadow-xl">
             <div className="flex h-16 items-center justify-between border-b border-gray-200 px-4">
-              <span className="font-bold text-black">Koila Admin</span>
+              <span className="flex items-center gap-2 font-bold text-black">
+                <img src="/logo.webp" alt="Koila Sekuwa" className="h-9 w-auto" /> Admin
+              </span>
               <button type="button" onClick={() => setMobileOpen(false)} className="p-1 text-black">
                 <X className="h-5 w-5" />
               </button>
@@ -177,7 +177,7 @@ export default function AdminLayout() {
           >
             <Menu className="h-5 w-5" />
           </button>
-          <span className="font-bold text-black">Koila Admin</span>
+          <span className="flex items-center gap-2 font-bold text-black"><img src="/logo.webp" alt="Koila Sekuwa" className="h-8 w-auto" /> Admin</span>
           <span className="w-9" />
         </header>
 

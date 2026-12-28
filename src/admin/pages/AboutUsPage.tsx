@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Plus, Save, Trash2 } from 'lucide-react'
+import { Eye, EyeOff, Save } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useSiteStore } from '../../lib/siteStore'
 import type { AboutConfig } from '../../lib/defaultData'
-import { AdminCard, AdminHeader, ImageUploader, ToastBanner } from '../AdminUI'
+import { AdminCard, AdminHeader, ImageUploader, StatusBadge, ToastBanner, getErrorMessage } from '../AdminUI'
 
 export default function AboutUsPage() {
   const { aboutConfig, refresh, logActivity } = useSiteStore()
@@ -15,35 +15,60 @@ export default function AboutUsPage() {
     setForm(aboutConfig)
   }, [aboutConfig])
 
-  const saveAll = async () => {
+  const isPageVisible = form.isPageVisible !== false
+
+  const saveAll = async (nextForm = form, customMsg?: string) => {
     setSaving(true)
     try {
-      const { error } = await supabase.from('site_settings').upsert({ key: 'about_config', value: form })
+      const { error } = await supabase.from('site_settings').upsert({ key: 'about_config', value: nextForm })
       if (error) throw error
-      await logActivity('Updated About Us section', 'About Us', form.eyebrow)
+      await logActivity('Updated About Us section', 'About Us', nextForm.eyebrow)
       await refresh()
-      setToast({ msg: 'About Us content saved!', type: 'success' })
+      setToast({ msg: customMsg ?? 'About Us content saved!', type: 'success' })
     } catch (e) {
-      setToast({ msg: e instanceof Error ? e.message : 'Save failed', type: 'error' })
+      setToast({ msg: getErrorMessage(e, 'Save failed'), type: 'error' })
     } finally {
       setSaving(false)
     }
+  }
+
+  const togglePageVisibility = async () => {
+    const nextVisible = !isPageVisible
+    const nextForm = { ...form, isPageVisible: nextVisible }
+    setForm(nextForm)
+    await saveAll(nextForm, nextVisible ? 'About page is now visible on the website.' : 'About page is now hidden from the website.')
   }
 
   return (
     <div>
       <AdminHeader
         title="About Us"
-        subtitle="Edit the About Us homepage section and the Milestones timeline on the About page."
+        subtitle="Edit the About Us homepage section, Founder section, and About page visibility."
         action={
-          <button
-            type="button"
-            onClick={saveAll}
-            disabled={saving}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#C80000] px-4 py-2 text-sm font-bold text-white hover:bg-[#A80000]"
-          >
-            <Save className="h-4 w-4" /> {saving ? 'Saving...' : 'Save Changes'}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <StatusBadge active={isPageVisible} trueLabel="Page Visible" falseLabel="Page Hidden" />
+            <button
+              type="button"
+              onClick={togglePageVisibility}
+              disabled={saving}
+              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-semibold transition ${
+                isPageVisible
+                  ? 'border-gray-300 bg-white text-black hover:bg-gray-100'
+                  : 'border-[#FFD21F] bg-[#FFD21F] text-black hover:bg-[#f2c40f]'
+              } disabled:opacity-60`}
+            >
+              {isPageVisible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              {isPageVisible ? 'Hide About Page' : 'Show About Page'}
+            </button>
+            <button
+              type="button"
+              onClick={() => saveAll()}
+              disabled={saving}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#C80000] px-4 py-2 text-sm font-bold text-white hover:bg-[#A80000] disabled:opacity-60"
+            >
+              <Save className="h-4 w-4" /> {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
         }
       />
 
@@ -167,65 +192,30 @@ export default function AboutUsPage() {
         </AdminCard>
 
         <AdminCard>
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-black">About Page Milestones</h2>
-            <button
-              type="button"
-              onClick={() =>
-                setForm({
-                  ...form,
-                  milestones: [...form.milestones, { year: '2026', title: 'New Milestone', description: '' }],
-                })
-              }
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#FFD21F] px-3 py-1.5 text-xs font-bold text-black"
-            >
-              <Plus className="h-4 w-4" /> Add Milestone
-            </button>
-          </div>
-          <div className="mt-4 space-y-3">
-            {form.milestones.map((m, idx) => (
-              <div key={idx} className="grid gap-3 rounded-lg border border-gray-200 p-3 sm:grid-cols-[100px_1fr_2fr_auto]">
-                <input
-                  value={m.year}
-                  onChange={(e) => {
-                    const next = [...form.milestones]
-                    next[idx] = { ...m, year: e.target.value }
-                    setForm({ ...form, milestones: next })
-                  }}
-                  placeholder="Year"
-                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
-                />
-                <input
-                  value={m.title}
-                  onChange={(e) => {
-                    const next = [...form.milestones]
-                    next[idx] = { ...m, title: e.target.value }
-                    setForm({ ...form, milestones: next })
-                  }}
-                  placeholder="Title"
-                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
-                />
-                <input
-                  value={m.description}
-                  onChange={(e) => {
-                    const next = [...form.milestones]
-                    next[idx] = { ...m, description: e.target.value }
-                    setForm({ ...form, milestones: next })
-                  }}
-                  placeholder="Description"
-                  className="rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
-                />
-                <button
-                  type="button"
-                  onClick={() =>
-                    setForm({ ...form, milestones: form.milestones.filter((_, i) => i !== idx) })
-                  }
-                  className="grid place-items-center rounded-lg border border-gray-200 px-3 text-[#C80000] hover:bg-red-50"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            ))}
+          <h2 className="text-lg font-bold text-black">About Page — Founder</h2>
+          <p className="mt-1 text-xs text-gray-600">Shown on the About page below the story. Separate paragraphs with an empty line.</p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-black">Small heading</label>
+              <input value={form.founder.eyebrow} onChange={(e) => setForm({ ...form, founder: { ...form.founder, eyebrow: e.target.value } })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black" />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-black">Main heading</label>
+              <input value={form.founder.heading} onChange={(e) => setForm({ ...form, founder: { ...form.founder, heading: e.target.value } })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black" />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-black">Founder name</label>
+              <input value={form.founder.name} onChange={(e) => setForm({ ...form, founder: { ...form.founder, name: e.target.value } })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black" />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-black">Title / role</label>
+              <input value={form.founder.role} onChange={(e) => setForm({ ...form, founder: { ...form.founder, role: e.target.value } })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black" />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="mb-1 block text-xs font-semibold text-black">Founder story</label>
+              <textarea rows={7} value={form.founder.story} onChange={(e) => setForm({ ...form, founder: { ...form.founder, story: e.target.value } })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black" />
+            </div>
+            <ImageUploader label="Founder photo" value={form.founder.image} onChange={(url) => setForm({ ...form, founder: { ...form.founder, image: url } })} folder="about" />
           </div>
         </AdminCard>
       </div>

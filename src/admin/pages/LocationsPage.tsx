@@ -21,6 +21,12 @@ const EMPTY_LOC: Omit<DbLocation, 'id'> & { id: string } = {
   display_order: 1,
 }
 
+function extractEmbedUrl(input: string): string {
+  const trimmed = input.trim()
+  const match = trimmed.match(/src=["']([^"']+)["']/i)
+  return match ? match[1] : trimmed
+}
+
 export default function LocationsPage() {
   const { locations, refresh, logActivity } = useSiteStore()
   const [modalOpen, setModalOpen] = useState(false)
@@ -49,7 +55,15 @@ export default function LocationsPage() {
     if (!id || !form.name.trim()) return
     setSaving(true)
     try {
-      const payload = { ...form, id, display_order: Number(form.display_order) }
+      const cleanEmbed = extractEmbedUrl(form.map_embed)
+      const fallbackEmbed = `https://maps.google.com/maps?q=${encodeURIComponent(`${form.name}, ${form.address}`)}&z=16&output=embed`
+      const payload = {
+        ...form,
+        id,
+        map_embed: cleanEmbed || fallbackEmbed,
+        additional_images: [],
+        display_order: Number(form.display_order),
+      }
       if (payload.is_primary) {
         await supabase.from('locations').update({ is_primary: false }).neq('id', id)
       }
@@ -87,7 +101,7 @@ export default function LocationsPage() {
     <div>
       <AdminHeader
         title="Our Locations"
-        subtitle="Manage restaurant branches, map links, opening hours, and photos."
+        subtitle="Manage the Location page (/outlets) map, Homepage Our Location section, and Book a Table outlets."
         action={
           <button
             type="button"
@@ -204,25 +218,38 @@ export default function LocationsPage() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-black">Google Maps Link</label>
+                  <label className="mb-1 block text-xs font-semibold text-black">Google Maps Link ("View on Map" button)</label>
                   <input
                     value={form.map_link}
                     onChange={(e) => setForm({ ...form, map_link: e.target.value })}
+                    placeholder="https://maps.app.goo.gl/..."
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-black">Google Maps Embed URL</label>
+                  <label className="mb-1 block text-xs font-semibold text-black">Google Maps Embed URL (Location Page /outlets)</label>
                   <input
                     value={form.map_embed}
-                    onChange={(e) => setForm({ ...form, map_embed: e.target.value })}
+                    onChange={(e) => setForm({ ...form, map_embed: extractEmbedUrl(e.target.value) })}
+                    placeholder="Paste embed URL or <iframe> code..."
                     className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
                   />
                 </div>
               </div>
 
+              {form.map_embed && (
+                <div className="overflow-hidden rounded-xl border border-gray-200">
+                  <iframe
+                    title="Location Map Preview"
+                    src={form.map_embed}
+                    className="h-44 w-full border-0"
+                    loading="lazy"
+                  />
+                </div>
+              )}
+
               <div>
-                <label className="mb-1 block text-xs font-semibold text-black">Description</label>
+                <label className="mb-1 block text-xs font-semibold text-black">Description (Homepage Our Location)</label>
                 <textarea
                   rows={2}
                   value={form.description}
@@ -232,50 +259,20 @@ export default function LocationsPage() {
               </div>
 
               <ImageUploader
-                label="Main Restaurant Image"
+                label="Restaurant Image (Homepage Our Location)"
                 value={form.image}
                 onChange={(url) => setForm({ ...form, image: url })}
                 folder="locations"
               />
 
-              <ImageUploader
-                label="Additional Images"
-                multiple
-                folder="locations"
-                onMultipleUpload={(urls) =>
-                  setForm({ ...form, additional_images: [...form.additional_images, ...urls] })
-                }
-              />
-              {form.additional_images.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {form.additional_images.map((url, idx) => (
-                    <div key={idx} className="relative">
-                      <img src={url} alt="" className="h-14 w-20 rounded border object-cover" />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setForm({
-                            ...form,
-                            additional_images: form.additional_images.filter((_, i) => i !== idx),
-                          })
-                        }
-                        className="absolute -right-1 -top-1 rounded-full bg-[#C80000] p-0.5 text-white"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div className="flex gap-6 text-sm font-semibold text-black">
+              <div className="flex flex-wrap gap-6 text-sm font-semibold text-black">
                 <label className="flex items-center gap-2">
                   <input
                     type="checkbox"
                     checked={form.is_primary}
                     onChange={(e) => setForm({ ...form, is_primary: e.target.checked })}
                   />
-                  Primary Location (Featured on Homepage & Map)
+                  Primary Location (Shown on /outlets &amp; Homepage)
                 </label>
                 <label className="flex items-center gap-2">
                   <input

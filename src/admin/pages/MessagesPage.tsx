@@ -16,6 +16,7 @@ export default function MessagesPage() {
     phone: siteSettings.phone,
     email: siteSettings.email,
     whatsapp: siteSettings.whatsapp,
+    formWhatsapp: siteSettings.formWhatsapp,
     address: siteSettings.address,
     hours: siteSettings.hours,
     mapLink: siteSettings.mapLink,
@@ -28,6 +29,7 @@ export default function MessagesPage() {
       phone: siteSettings.phone,
       email: siteSettings.email,
       whatsapp: siteSettings.whatsapp,
+    formWhatsapp: siteSettings.formWhatsapp,
       address: siteSettings.address,
       hours: siteSettings.hours,
       mapLink: siteSettings.mapLink,
@@ -118,6 +120,15 @@ export default function MessagesPage() {
               <input
                 value={contactInfo.whatsapp}
                 onChange={(e) => setContactInfo({ ...contactInfo, whatsapp: e.target.value })}
+                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-black">Contact form → WhatsApp number (digits)</label>
+              <input
+                value={contactInfo.formWhatsapp}
+                onChange={(e) => setContactInfo({ ...contactInfo, formWhatsapp: e.target.value })}
+                placeholder="9779860119198"
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black"
               />
             </div>

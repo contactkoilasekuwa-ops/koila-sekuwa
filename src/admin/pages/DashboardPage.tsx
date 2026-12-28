@@ -7,7 +7,6 @@ import {
   MessageSquare,
   RefreshCw,
   Star,
-  Users,
   UtensilsCrossed,
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
@@ -21,7 +20,6 @@ export default function DashboardPage() {
     categories,
     locations,
     reviews,
-    happyMembers,
     articles,
     refresh,
   } = useSiteStore()
@@ -52,7 +50,6 @@ export default function DashboardPage() {
     { label: 'Total Categories', value: categories.length, icon: FolderKanban, to: '/admin/categories' },
     { label: 'Total Locations', value: locations.length, icon: MapPin, to: '/admin/locations' },
     { label: 'Customer Reviews', value: reviews.length, icon: Star, to: '/admin/reviews' },
-    { label: 'Happy Members', value: happyMembers.length, icon: Users, to: '/admin/happy-members' },
     { label: 'Total Articles', value: articles.length, icon: FileText, to: '/admin/articles' },
     { label: 'Unread Messages', value: unreadCount, icon: MessageSquare, to: '/admin/messages', highlight: unreadCount > 0 },
   ]

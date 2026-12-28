@@ -20,7 +20,24 @@ const EMPTY_FORM = {
 }
 
 export default function MenuPage() {
-  const { menuItems, categories, refresh, logActivity } = useSiteStore()
+  const { menuItems, categories, refresh, logActivity, siteSettings } = useSiteStore()
+  const [savingPrices, setSavingPrices] = useState(false)
+  const showPrices = siteSettings.showPrices !== false
+
+  const togglePrices = async () => {
+    setSavingPrices(true)
+    try {
+      const { error } = await supabase.from('site_settings').upsert({ key: 'site_settings', value: { ...siteSettings, showPrices: !showPrices } })
+      if (error) throw error
+      await logActivity(showPrices ? 'Hid prices on website' : 'Showed prices on website', 'Menu', '')
+      await refresh()
+      setToast({ msg: showPrices ? 'Prices are now hidden on the website.' : 'Prices are now shown on the website.', type: 'success' })
+    } catch (err) {
+      setToast({ msg: getErrorMessage(err, 'Failed to update price setting'), type: 'error' })
+    } finally {
+      setSavingPrices(false)
+    }
+  }
   const [search, setSearch] = useState('')
   const [catFilter, setCatFilter] = useState('all')
   const [editing, setEditing] = useState<DbMenuItem | null>(null)
@@ -147,6 +164,28 @@ export default function MenuPage() {
           </button>
         }
       />
+
+      <AdminCard className="mb-6">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-base font-bold text-black">Show prices on website</h2>
+            <p className="mt-0.5 text-xs text-gray-600">
+              {showPrices ? 'Prices (NRS) are visible on menu cards, popular items, search and catering packages.' : 'Prices are hidden everywhere on the website — no NRS amount is shown.'}
+            </p>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={showPrices}
+            onClick={togglePrices}
+            disabled={savingPrices}
+            className={`relative inline-flex h-8 w-14 shrink-0 items-center rounded-full transition disabled:opacity-60 ${showPrices ? 'bg-[#C80000]' : 'bg-gray-300'}`}
+          >
+            <span className="sr-only">Show prices</span>
+            <span className={`inline-block h-6 w-6 rounded-full bg-white shadow transition ${showPrices ? 'translate-x-7' : 'translate-x-1'}`} />
+          </button>
+        </div>
+      </AdminCard>
 
       <AdminCard>
         <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

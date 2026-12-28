@@ -17,6 +17,8 @@ const YELLOW = '#FFD600'
  * slides need to show all their text and the Explore Menu button, so it is not capped by screen height.
  */
 const HERO_H = 'md:h-[max(420px,38vw)]'
+/** Phones: one fixed height for every slide, so the page below never jumps when slides change. */
+const HERO_H_MOBILE = 'h-[clamp(500px,calc(100svh-150px),600px)]'
 
 /** Feathered edges so revealed strips melt into the dark plate instead of showing hard rectangles. */
 const FEATHER = {
@@ -335,9 +337,29 @@ function Sparks({ delay }: { delay: number }) {
 /* ------------------------------------------------------------------ */
 /*  Classic slide — red background, live text, person + grill photo    */
 /* ------------------------------------------------------------------ */
+/* Food steam for the cut-out photo slides (image-relative coordinates). */
+const STEAM_TALL: Emitter[] = [
+  { x: 0.33, y: 0.8, spread: 0.06, rate: 0.6, size: 0.08, alpha: 0.16, drift: 0.06 },
+  { x: 0.5, y: 0.8, spread: 0.06, rate: 0.6, size: 0.08, alpha: 0.15, drift: 0.1 },
+  { x: 0.4, y: 0.27, spread: 0.015, rate: 0.3, size: 0.035, alpha: 0.1, drift: 0.03 },
+]
+const STEAM_WIDE: Emitter[] = [
+  { x: 0.53, y: 0.7, spread: 0.05, rate: 0.6, size: 0.06, alpha: 0.15, drift: 0.05 },
+  { x: 0.64, y: 0.8, spread: 0.05, rate: 0.5, size: 0.06, alpha: 0.13, drift: 0.08 },
+  { x: 0.42, y: 0.8, spread: 0.05, rate: 0.5, size: 0.06, alpha: 0.13, drift: 0.04 },
+]
+/** Soft side edges so a cut-out photo never shows a hard vertical cut against the red. */
+const SIDE_FADE = 'linear-gradient(90deg,transparent,#000 9%,#000 93%,transparent)'
+
 function ClassicSlide({ banner, base, headingId }: { banner: HeroBannerItem; base: number; headingId?: string }) {
+  // The original slide has the grill (coal glow, embers); other classic slides are cut-out photos.
+  const grill = !banner.fxPreset || banner.fxPreset === 'grill'
+  const [ratio, setRatio] = useState(1.5)
+  const wide = !grill && ratio > 1.5
+  const src = banner.desktopImage || '/images/hero-person-1536.webp'
+  const hasSrcSet = !!banner.mobileImage && banner.mobileImage !== banner.desktopImage
   return (
-    <div className={`relative isolate overflow-hidden ${HERO_H}`} style={{ backgroundColor: DEEP_RED }}>
+    <div className={`relative isolate overflow-hidden ${HERO_H_MOBILE} ${HERO_H}`} style={{ backgroundColor: DEEP_RED }}>
       {/* ---------- background ---------- */}
       <div
         aria-hidden
@@ -429,6 +451,17 @@ function ClassicSlide({ banner, base, headingId }: { banner: HeroBannerItem; bas
             />
           </svg>
 
+          {banner.tagline && (
+            <motion.p
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: base + 1.3, ease }}
+              className="mt-3 hidden max-w-[34ch] text-sm font-semibold leading-snug text-white/90 sm:block md:mt-2 md:max-w-[34ch] lg:text-lg"
+            >
+              {banner.tagline}
+            </motion.p>
+          )}
+
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: base + 1.45, ease }} className="mt-5 lg:mt-7">
             <motion.div whileHover={{ y: -4 }} whileTap={{ scale: 0.96, y: 0 }} transition={{ type: 'spring', stiffness: 400, damping: 22 }}>
               <Link
@@ -446,33 +479,50 @@ function ClassicSlide({ banner, base, headingId }: { banner: HeroBannerItem; bas
 
         {/* right: person + grill (52%) */}
         <motion.div
-          className="relative z-10 aspect-[3/2] w-full md:absolute md:bottom-0 md:right-0 md:top-[3%] md:aspect-auto md:w-[56%] md:[container-type:size] lg:w-[62%]"
+          className={`relative z-10 min-h-0 w-full flex-1 [container-type:size] md:absolute md:bottom-0 md:right-0 md:top-[3%] md:flex-none ${wide ? 'md:w-[54%] lg:w-[54%] lg:right-[1%]' : 'md:w-[56%] lg:w-[62%]'}`}
           initial={{ opacity: 0, x: 70 }}
           animate={{ opacity: 1, x: 0 }}
           transition={{ duration: 1.1, delay: base + 0.35, ease }}
         >
           {/* image box keeps the 3:2 photo ratio and sits bottom-right of the column */}
-          <div className="absolute bottom-0 right-0 aspect-[3/2] w-full md:w-[min(100cqw,150cqh)]">
+          <div
+            className="absolute bottom-0 left-1/2 -translate-x-1/2 md:left-auto md:right-0 md:translate-x-0"
+            style={{ aspectRatio: ratio, width: `min(100cqw, ${(ratio * 100).toFixed(2)}cqh)` }}
+          >
+            {!grill && (
+              <div aria-hidden className="pointer-events-none absolute inset-x-[10%] bottom-[4%] top-[18%] rounded-full opacity-70 blur-3xl" style={{ background: 'radial-gradient(ellipse, rgba(255,150,60,0.5), transparent 70%)' }} />
+            )}
             {/* charcoal glow under the grill */}
-            <div aria-hidden className="coal-glow pointer-events-none absolute left-[2%] top-[80%] h-[26%] w-[66%] rounded-[50%] mix-blend-screen blur-2xl" style={{ background: 'radial-gradient(ellipse at 50% 60%, rgba(255,140,30,0.85), rgba(255,60,0,0.45) 45%, transparent 72%)' }} />
+            {grill && <div aria-hidden className="coal-glow pointer-events-none absolute left-[2%] top-[80%] h-[26%] w-[66%] rounded-[50%] mix-blend-screen blur-2xl" style={{ background: 'radial-gradient(ellipse at 50% 60%, rgba(255,140,30,0.85), rgba(255,60,0,0.45) 45%, transparent 72%)' }} />}
             <img
-              src={banner.desktopImage || '/images/hero-person-1536.webp'}
+              src={src}
               srcSet={
-                banner.mobileImage && banner.desktopImage
+                hasSrcSet
                   ? `${banner.mobileImage} 900w, ${banner.desktopImage} 1536w`
-                  : '/images/hero-person-900.webp 900w, /images/hero-person-1536.webp 1536w'
+                  : !banner.desktopImage
+                    ? '/images/hero-person-900.webp 900w, /images/hero-person-1536.webp 1536w'
+                    : undefined
               }
               sizes="(min-width: 768px) 62vw, 100vw"
-              alt="A smiling man in a Nepali dhaka topi eating charcoal-grilled sekuwa beside a glowing koila grill"
-              width={1536}
-              height={1024}
+              alt={grill ? 'A smiling man in a Nepali dhaka topi eating charcoal-grilled sekuwa beside a glowing koila grill' : `${banner.mainHeading} ${banner.nepaliHeading} — Koila Sekuwa`}
               decoding="async"
+              onLoad={(e) => {
+                const { naturalWidth: w, naturalHeight: h } = e.currentTarget
+                if (w && h) setRatio(w / h)
+              }}
               className="relative h-full w-full select-none object-contain object-bottom"
+              style={grill ? undefined : { maskImage: SIDE_FADE, WebkitMaskImage: SIDE_FADE }}
               draggable={false}
             />
-            {/* flickering coal light on top of the grill */}
-            <div aria-hidden className="coal-flicker pointer-events-none absolute left-[8%] top-[86%] h-[14%] w-[52%] rounded-[50%] mix-blend-screen blur-xl" style={{ background: 'radial-gradient(ellipse, rgba(255,120,20,0.55), transparent 70%)' }} />
-            <GrillFX />
+            {grill ? (
+              <>
+                {/* flickering coal light on top of the grill */}
+                <div aria-hidden className="coal-flicker pointer-events-none absolute left-[8%] top-[86%] h-[14%] w-[52%] rounded-[50%] mix-blend-screen blur-xl" style={{ background: 'radial-gradient(ellipse, rgba(255,120,20,0.55), transparent 70%)' }} />
+                <GrillFX />
+              </>
+            ) : (
+              banner.fxPreset === 'food-steam' && <GrillFX key={wide ? 'w' : 't'} emitters={wide ? STEAM_WIDE : STEAM_TALL} embers={null} />
+            )}
           </div>
         </motion.div>
       </div>
@@ -515,6 +565,8 @@ const FX_PRESETS: Record<HeroFxPreset, FxPreset> = {
     ],
   },
   none: { emitters: [], embers: null, glows: [] },
+  grill: { emitters: [], embers: null, glows: [] },
+  'food-steam': { emitters: [], embers: null, glows: [] },
 }
 
 const BAND_STEP = 0.3
@@ -634,6 +686,221 @@ function ImageSlide({ banner, base, still = false, headingId }: { banner: HeroBa
     </Link>
   )
 
+  const split = isMobile && !useMobileArt ? banner.mobileSplit : undefined
+
+  const content = (
+    <>
+        {/* slow Ken-Burns drift over the whole artwork */}
+        <motion.div
+          className="absolute inset-0"
+          initial={still ? false : { scale: 1.04 }}
+          animate={{ scale: 1 }}
+          transition={{ duration: intro + hold + 1, ease: [0.22, 0.61, 0.36, 1] }}
+        >
+          {still ? (
+            <>
+              <Artwork src={src} cropTop={cropTop} />
+              {shrink && (
+                <>
+                  <div aria-hidden className="absolute inset-0" style={coverStyle(shrink.cover, shrink.color)} />
+                  <div className="absolute inset-0" style={shrinkStyle}>
+                    <div aria-hidden className="absolute overflow-hidden" style={{ ...rectStyle(shrink.text), ...FEATHER }}>
+                      <Crop r={shrink.text} src={src} cropTop={cropTop} />
+                    </div>
+                  </div>
+                </>
+              )}
+            </>
+          ) : bands.length ? (
+            <>
+              {/* 1. dimmed plate */}
+              <div aria-hidden className="absolute inset-0 [filter:blur(3px)_brightness(.3)]">
+                <Artwork src={src} cropTop={cropTop} />
+              </div>
+              {/* 2. the photo half wipes in from the right, with a soft leading edge */}
+              <motion.div
+                aria-hidden
+                className="absolute inset-0"
+                style={{
+                  maskImage: 'linear-gradient(90deg, transparent calc(var(--p) * 1%), #000 calc(var(--p) * 1% + 8%))',
+                  WebkitMaskImage: 'linear-gradient(90deg, transparent calc(var(--p) * 1%), #000 calc(var(--p) * 1% + 8%))',
+                }}
+                initial={{ '--p': 100 }}
+                animate={{ '--p': (banner.photoFrom ?? 50) - 6 }}
+                transition={{ duration: 1.1, delay: Math.max(0, base - 0.2), ease: [0.7, 0, 0.3, 1] }}
+              >
+                <Artwork src={src} cropTop={cropTop} />
+              </motion.div>
+              {/* 4. settle into the full, crisp artwork */}
+              <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5, delay: unifyAt }}>
+                <Artwork src={src} cropTop={cropTop} alt={label} priority />
+              </motion.div>
+              {shrink && (
+                <>
+                  {/* hide the full-size painted text… */}
+                  <div aria-hidden className="absolute inset-0" style={coverStyle(shrink.cover, shrink.color)}>
+                    <div className="absolute inset-0 opacity-30 mix-blend-overlay" style={{ backgroundImage: NOISE }} />
+                  </div>
+                </>
+              )}
+              {/* 3. text strips, one after another (drawn smaller when the slide shrinks its text) */}
+              <div className="absolute inset-0" style={shrinkStyle}>
+              {bands.map((b, i) => {
+                const m = bandMotion(b.effect, base + 0.35 + i * BAND_STEP)
+                return (
+                  <motion.div
+                    key={i}
+                    aria-hidden
+                    className="absolute overflow-hidden"
+                    style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, ...FEATHER }}
+                    initial={m.initial}
+                    animate={m.animate}
+                    transition={m.transition}
+                  >
+                    <Crop r={b} src={src} cropTop={cropTop} />
+                  </motion.div>
+                )
+              })}
+                {shrink && (
+                  <motion.div aria-hidden className="absolute overflow-hidden" style={{ ...rectStyle(shrink.text), ...FEATHER }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5, delay: unifyAt }}>
+                    <Crop r={shrink.text} src={src} cropTop={cropTop} />
+                  </motion.div>
+                )}
+              </div>
+            </>
+          ) : (
+            <motion.div
+              className="absolute inset-0"
+              initial={{ filter: 'blur(16px) brightness(0.45)' }}
+              animate={{ filter: 'blur(0px) brightness(1)' }}
+              transition={{ duration: 1.3, delay: base, ease }}
+            >
+              <Artwork src={src} cropTop={cropTop} alt={label} priority />
+            </motion.div>
+          )}
+
+          {/* ambient effects: glowing coals / lanterns, smoke & embers */}
+          {!still && (
+            <motion.div className="pointer-events-none absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.2, delay: base + 0.6 }}>
+              {fx.glows.map((g, i) => (
+                <span
+                  key={i}
+                  aria-hidden
+                  className={`absolute aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full mix-blend-screen blur-xl ${g.cls}`}
+                  style={{ left: `${g.x}%`, top: `${g.y}%`, width: `${g.size}%`, background: `radial-gradient(circle, ${g.color}, transparent 70%)` }}
+                />
+              ))}
+              {(fx.emitters.length > 0 || fx.embers) && <GrillFX emitters={fx.emitters} embers={fx.embers} />}
+            </motion.div>
+          )}
+
+          {/* the real, clickable Explore Menu button, sitting exactly on the painted one */}
+          {split ? null : btn ? (
+            <div className="pointer-events-none absolute inset-0 z-10" style={shrinkStyle}>
+            <motion.div
+              className="pointer-events-auto absolute"
+              style={{ left: `${btn.x - 0.3}%`, top: `${btn.y - 0.5}%`, width: `${btn.w + 0.6}%`, height: `${btn.h + 1}%` }}
+              initial={still ? false : { opacity: 0, scale: 0.6, y: 18 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 16, delay: base + intro - 0.55 }}
+              whileHover={{ scale: 1.05, y: -3 }}
+              whileTap={{ scale: 0.96 }}
+            >
+              {button}
+            </motion.div>
+            </div>
+          ) : (
+            <motion.div
+              className="absolute bottom-[9%] left-[5%] z-10 h-[clamp(40px,8cqw,72px)] w-[clamp(170px,22cqw,360px)] [&_a]:text-[clamp(14px,1.7cqw,26px)] [&_svg]:h-[clamp(16px,2cqw,28px)] [&_svg]:w-[clamp(16px,2cqw,28px)]"
+              initial={still ? false : { opacity: 0, scale: 0.6, y: 18 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 16, delay: base + intro - 0.4 }}
+              whileHover={{ scale: 1.05, y: -3 }}
+              whileTap={{ scale: 0.96 }}
+            >
+              {button}
+            </motion.div>
+          )}
+        </motion.div>
+    </>
+  )
+
+  /** A window onto region `rg` (% of the artwork), cover-fitted; the full animated stage moves behind it. */
+  const windowStage = (rg: HeroRect, inert = false) => (
+    <div
+      className="absolute overflow-hidden [container-type:inline-size]"
+      inert={inert || undefined}
+      style={{
+        ['--sw' as string]: `max(calc(100cqw * ${100 / rg.w}), calc(100cqh * ${100 / rg.h} * ${ratio}))`,
+        ['--sh' as string]: `calc(var(--sw) / ${ratio})`,
+        width: 'var(--sw)',
+        height: 'var(--sh)',
+        left: `calc((100cqw - var(--sw) * ${rg.w / 100}) / 2 - var(--sw) * ${rg.x / 100})`,
+        top: `calc((100cqh - var(--sh) * ${rg.h / 100}) / 2 - var(--sh) * ${rg.y / 100})`,
+      }}
+    >
+      {content}
+    </div>
+  )
+
+  const heading = headingId && (
+    <h1 id={headingId} className="sr-only">
+      {label || 'Koila Sekuwa'}
+    </h1>
+  )
+
+  if (split) {
+    // phones: laid out like the classic slide — text block centred on top, a big Explore Menu button,
+    // and the photo rising from the bottom, all blending into one background (no hard edges)
+    const textRatio = (split.text.w / split.text.h) * ratio
+    const soft = 'linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(180deg,transparent,#000 9%,#000 91%,transparent)'
+    const fadeTop = 'linear-gradient(180deg,transparent,#000 22%)'
+    return (
+      <div className={`relative isolate w-full overflow-hidden ${HERO_H_MOBILE}`} style={{ background: split.bg }}>
+        {heading}
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 opacity-25 mix-blend-overlay" style={{ backgroundImage: NOISE }} />
+
+        {/* photo, fading up into the background */}
+        <div
+          className="absolute inset-x-0 bottom-0 h-[50%] overflow-hidden [container-type:size]"
+          inert
+          style={{ maskImage: fadeTop, WebkitMaskImage: fadeTop }}
+        >
+          {windowStage(split.photo, true)}
+        </div>
+
+        <div className="relative z-10 flex flex-col items-center px-5 pt-5">
+          <div
+            className="relative w-full overflow-hidden [container-type:size]"
+            inert
+            style={{ aspectRatio: String(textRatio), maskImage: soft, WebkitMaskImage: soft, maskComposite: 'intersect', WebkitMaskComposite: 'source-in' }}
+          >
+            {windowStage(split.text, true)}
+          </div>
+
+          <motion.div
+            className="mt-3"
+            initial={still ? false : { opacity: 0, scale: 0.6, y: 16 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 16, delay: base + intro - 0.5 }}
+            whileTap={{ scale: 0.96 }}
+          >
+            <Link
+              to={heroButtonHref(banner)}
+              className="group relative inline-flex items-center gap-3 overflow-hidden rounded-full px-8 py-4 text-lg font-bold text-[#141414] shadow-[0_10px_30px_-10px_rgba(0,0,0,0.7)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/70"
+              style={{ backgroundColor: '#FFC701' }}
+            >
+              <span aria-hidden className="hero-shine pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/55 to-transparent" />
+              <Utensils className="relative h-5 w-5" strokeWidth={2.4} aria-hidden />
+              <span className="relative">{banner.buttonText || 'Explore Menu'}</span>
+              <ArrowRight className="relative h-5 w-5 transition-transform duration-300 group-hover:translate-x-1.5" strokeWidth={2.4} aria-hidden />
+            </Link>
+          </motion.div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     // phones: full artwork at its natural ratio · md+: same height as the other slides, artwork covers the
     // full width and is cropped top/bottom around its text (focusY), never leaving empty bars
@@ -641,11 +908,7 @@ function ImageSlide({ banner, base, still = false, headingId }: { banner: HeroBa
       className={`relative w-full overflow-hidden bg-[#111] [aspect-ratio:var(--hero-ar)] [container-type:size] md:[aspect-ratio:auto] ${HERO_H}`}
       style={{ ['--hero-ar' as string]: String(ratio) }}
     >
-      {headingId && (
-        <h1 id={headingId} className="sr-only">
-          {label || 'Koila Sekuwa'}
-        </h1>
-      )}
+      {heading}
       <div
         className="absolute overflow-hidden [container-type:inline-size]"
         style={{
@@ -658,139 +921,7 @@ function ImageSlide({ banner, base, still = false, headingId }: { banner: HeroBa
           top: `clamp(calc(100cqh - var(--sh)), calc(50cqh - ${focusY} * var(--sh)), 0px)`,
         }}
       >
-
-      {/* slow Ken-Burns drift over the whole artwork */}
-      <motion.div
-        className="absolute inset-0"
-        initial={still ? false : { scale: 1.04 }}
-        animate={{ scale: 1 }}
-        transition={{ duration: intro + hold + 1, ease: [0.22, 0.61, 0.36, 1] }}
-      >
-        {still ? (
-          <>
-            <Artwork src={src} cropTop={cropTop} />
-            {shrink && (
-              <>
-                <div aria-hidden className="absolute inset-0" style={coverStyle(shrink.cover, shrink.color)} />
-                <div className="absolute inset-0" style={shrinkStyle}>
-                  <div aria-hidden className="absolute overflow-hidden" style={{ ...rectStyle(shrink.text), ...FEATHER }}>
-                    <Crop r={shrink.text} src={src} cropTop={cropTop} />
-                  </div>
-                </div>
-              </>
-            )}
-          </>
-        ) : bands.length ? (
-          <>
-            {/* 1. dimmed plate */}
-            <div aria-hidden className="absolute inset-0 [filter:blur(3px)_brightness(.3)]">
-              <Artwork src={src} cropTop={cropTop} />
-            </div>
-            {/* 2. the photo half wipes in from the right, with a soft leading edge */}
-            <motion.div
-              aria-hidden
-              className="absolute inset-0"
-              style={{
-                maskImage: 'linear-gradient(90deg, transparent calc(var(--p) * 1%), #000 calc(var(--p) * 1% + 8%))',
-                WebkitMaskImage: 'linear-gradient(90deg, transparent calc(var(--p) * 1%), #000 calc(var(--p) * 1% + 8%))',
-              }}
-              initial={{ '--p': 100 }}
-              animate={{ '--p': (banner.photoFrom ?? 50) - 6 }}
-              transition={{ duration: 1.1, delay: Math.max(0, base - 0.2), ease: [0.7, 0, 0.3, 1] }}
-            >
-              <Artwork src={src} cropTop={cropTop} />
-            </motion.div>
-            {/* 4. settle into the full, crisp artwork */}
-            <motion.div className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5, delay: unifyAt }}>
-              <Artwork src={src} cropTop={cropTop} alt={label} priority />
-            </motion.div>
-            {shrink && (
-              <>
-                {/* hide the full-size painted text… */}
-                <div aria-hidden className="absolute inset-0" style={coverStyle(shrink.cover, shrink.color)}>
-                  <div className="absolute inset-0 opacity-30 mix-blend-overlay" style={{ backgroundImage: NOISE }} />
-                </div>
-              </>
-            )}
-            {/* 3. text strips, one after another (drawn smaller when the slide shrinks its text) */}
-            <div className="absolute inset-0" style={shrinkStyle}>
-            {bands.map((b, i) => {
-              const m = bandMotion(b.effect, base + 0.35 + i * BAND_STEP)
-              return (
-                <motion.div
-                  key={i}
-                  aria-hidden
-                  className="absolute overflow-hidden"
-                  style={{ left: `${b.x}%`, top: `${b.y}%`, width: `${b.w}%`, height: `${b.h}%`, ...FEATHER }}
-                  initial={m.initial}
-                  animate={m.animate}
-                  transition={m.transition}
-                >
-                  <Crop r={b} src={src} cropTop={cropTop} />
-                </motion.div>
-              )
-            })}
-              {shrink && (
-                <motion.div aria-hidden className="absolute overflow-hidden" style={{ ...rectStyle(shrink.text), ...FEATHER }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5, delay: unifyAt }}>
-                  <Crop r={shrink.text} src={src} cropTop={cropTop} />
-                </motion.div>
-              )}
-            </div>
-          </>
-        ) : (
-          <motion.div
-            className="absolute inset-0"
-            initial={{ filter: 'blur(16px) brightness(0.45)' }}
-            animate={{ filter: 'blur(0px) brightness(1)' }}
-            transition={{ duration: 1.3, delay: base, ease }}
-          >
-            <Artwork src={src} cropTop={cropTop} alt={label} priority />
-          </motion.div>
-        )}
-
-        {/* ambient effects: glowing coals / lanterns, smoke & embers */}
-        {!still && (
-          <motion.div className="pointer-events-none absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 1.2, delay: base + 0.6 }}>
-            {fx.glows.map((g, i) => (
-              <span
-                key={i}
-                aria-hidden
-                className={`absolute aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full mix-blend-screen blur-xl ${g.cls}`}
-                style={{ left: `${g.x}%`, top: `${g.y}%`, width: `${g.size}%`, background: `radial-gradient(circle, ${g.color}, transparent 70%)` }}
-              />
-            ))}
-            {(fx.emitters.length > 0 || fx.embers) && <GrillFX emitters={fx.emitters} embers={fx.embers} />}
-          </motion.div>
-        )}
-
-        {/* the real, clickable Explore Menu button, sitting exactly on the painted one */}
-        {btn ? (
-          <div className="pointer-events-none absolute inset-0 z-10" style={shrinkStyle}>
-          <motion.div
-            className="pointer-events-auto absolute"
-            style={{ left: `${btn.x - 0.3}%`, top: `${btn.y - 0.5}%`, width: `${btn.w + 0.6}%`, height: `${btn.h + 1}%` }}
-            initial={still ? false : { opacity: 0, scale: 0.6, y: 18 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 16, delay: base + intro - 0.55 }}
-            whileHover={{ scale: 1.05, y: -3 }}
-            whileTap={{ scale: 0.96 }}
-          >
-            {button}
-          </motion.div>
-          </div>
-        ) : (
-          <motion.div
-            className="absolute bottom-[9%] left-[5%] z-10 h-[clamp(40px,8cqw,72px)] w-[clamp(170px,22cqw,360px)] [&_a]:text-[clamp(14px,1.7cqw,26px)] [&_svg]:h-[clamp(16px,2cqw,28px)] [&_svg]:w-[clamp(16px,2cqw,28px)]"
-            initial={still ? false : { opacity: 0, scale: 0.6, y: 18 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 16, delay: base + intro - 0.4 }}
-            whileHover={{ scale: 1.05, y: -3 }}
-            whileTap={{ scale: 0.96 }}
-          >
-            {button}
-          </motion.div>
-        )}
-      </motion.div>
+        {content}
       </div>
     </div>
   )
@@ -940,7 +1071,7 @@ export default function HeroBanner() {
                 type="button"
                 onClick={() => go(index - 1, 'prev')}
                 aria-label="Previous slide"
-                className="grid h-6 w-6 place-items-center rounded-full text-white transition hover:bg-white hover:text-coal md:h-8 md:w-8"
+                className="grid h-9 w-9 place-items-center rounded-full text-white transition hover:bg-white hover:text-coal md:h-8 md:w-8"
               >
                 <ChevronLeft className="h-4 w-4 md:h-5 md:w-5" />
               </button>
@@ -951,12 +1082,12 @@ export default function HeroBanner() {
                   onClick={() => go(i, i > index ? 'next' : 'prev')}
                   aria-label={`Go to slide ${i + 1}`}
                   aria-current={i === index}
-                  className={`relative h-1.5 overflow-hidden rounded-full bg-white/35 transition-all duration-500 ${i === index ? 'w-10 md:w-14' : 'w-3 hover:bg-white/60 md:w-4'}`}
+                  className={`relative h-1.5 rounded-full bg-white/35 transition-all duration-500 before:absolute before:-inset-x-1 before:-inset-y-4 before:content-[''] ${i === index ? 'w-10 md:w-14' : 'w-4 hover:bg-white/60'}`}
                 >
                   {i === index && (
                     <motion.span
                       key={`${nav.n}-${cycle}`}
-                      className="absolute inset-y-0 left-0 rounded-full"
+                      className="absolute inset-y-0 left-0 max-w-full rounded-full"
                       style={{ background: YELLOW }}
                       initial={{ width: '0%' }}
                       animate={{ width: paused ? undefined : '100%' }}
@@ -969,7 +1100,7 @@ export default function HeroBanner() {
                 type="button"
                 onClick={() => go(index + 1, 'next')}
                 aria-label="Next slide"
-                className="grid h-6 w-6 place-items-center rounded-full text-white transition hover:bg-white hover:text-coal md:h-8 md:w-8"
+                className="grid h-9 w-9 place-items-center rounded-full text-white transition hover:bg-white hover:text-coal md:h-8 md:w-8"
               >
                 <ChevronRight className="h-4 w-4 md:h-5 md:w-5" />
               </button>

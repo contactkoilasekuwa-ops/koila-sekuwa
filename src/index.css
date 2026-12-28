@@ -62,7 +62,10 @@ body {
   @apply bg-page text-ink font-sans antialiased;
   transition: background-color 0.4s ease;
   overflow-x: hidden;
+  overflow-x: clip;
 }
+/* phones: nothing (e.g. slide-in reveal animations) may push the page sideways */
+html { overflow-x: clip; }
 
 ::selection { background: var(--color-gold); color: var(--color-coal); }
 

@@ -46,10 +46,11 @@ export function SocialIcons({ className = '' }: { className?: string }) {
 
 function StoreBadge({ store }: { store: 'google' | 'apple' }) {
   return (
-    <a
-      href="#"
-      className="flex items-center gap-2.5 rounded-xl border border-white/25 bg-black px-3.5 py-2 text-white transition hover:-translate-y-0.5 hover:border-gold"
+    <span
+      aria-label={`${store === 'google' ? 'Google Play' : 'App Store'} — coming soon`}
+      className="relative flex cursor-default items-center gap-2.5 rounded-xl border border-white/25 bg-black px-3.5 py-2 text-white"
     >
+      <span className="absolute -right-2 -top-2 rounded-full bg-gold px-1.5 py-0.5 text-[9px] font-extrabold uppercase leading-none tracking-wide text-coal shadow">Soon</span>
       {store === 'google' ? (
         <svg viewBox="0 0 24 24" className="h-6 w-6 shrink-0">
           <path fill="#34A853" d="M3.6 2.3 13.4 12l-9.8 9.7c-.4-.2-.6-.7-.6-1.2V3.5c0-.5.2-1 .6-1.2z" />
@@ -66,12 +67,14 @@ function StoreBadge({ store }: { store: 'google' | 'apple' }) {
         <span className="block text-[9px] uppercase tracking-wide text-white/70">{store === 'google' ? 'Get it on' : 'Download on the'}</span>
         <span className="block whitespace-nowrap text-sm font-semibold">{store === 'google' ? 'Google Play' : 'App Store'}</span>
       </span>
-    </a>
+    </span>
   )
 }
 
 export default function Footer() {
-  const { siteSettings, articles } = useSiteStore()
+  const { siteSettings, articles, aboutConfig } = useSiteStore()
+  const showAbout = aboutConfig.isPageVisible !== false
+  const publishedArticles = articles.filter((p) => p.status === 'published').slice(0, 4)
   const [subEmail, setSubEmail] = useState('')
   const [subscribed, setSubscribed] = useState(false)
 
@@ -91,6 +94,24 @@ export default function Footer() {
     setSubscribed(true)
     setSubEmail('')
   }
+
+  const appAndSocial = (
+    <>
+      <h4 className="mt-0 text-base sm:mt-6 font-bold text-white">
+        Koila App on Mobile <span className="text-gold">— Coming Soon!</span>
+      </h4>
+      <p className="mt-1 text-xs text-white/60">Order your favourite sekuwa from your phone, very soon.</p>
+      <div className="mt-3 flex flex-wrap gap-2.5">
+        <StoreBadge store="google" />
+        <StoreBadge store="apple" />
+      </div>
+
+      <div className="mt-6 flex items-center gap-3">
+        <span className="whitespace-nowrap text-base font-bold text-white">Follow us:</span>
+        <SocialIcons />
+      </div>
+    </>
+  )
 
   return (
     <footer className="relative overflow-hidden bg-maroon text-white">
@@ -122,11 +143,11 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* aligned 4-column footer */}
-      <div className="container-x relative grid items-start gap-10 py-14 sm:grid-cols-2 lg:grid-cols-[1.15fr_0.75fr_1.1fr_1.25fr]">
-        <div>
+      {/* aligned 4-column footer (phones: links + contact side by side) */}
+      <div className={`container-x relative grid grid-cols-2 items-start gap-x-5 gap-y-9 py-12 sm:gap-10 sm:py-14 ${publishedArticles.length > 0 ? 'lg:grid-cols-[1.15fr_0.75fr_1.1fr_1.25fr]' : 'lg:grid-cols-[1.2fr_0.9fr_1.2fr]'}`}>
+        <div className="col-span-2 sm:col-span-1">
           <div className="inline-block rounded-2xl bg-white px-4 py-3 shadow-lg">
-            <img src={siteSettings.logoUrl || '/logo.png'} alt={siteSettings.siteName} className="w-32" />
+            <img src={siteSettings.logoUrl || '/logo.webp'} alt={siteSettings.siteName} className="w-32" />
           </div>
           <p className="mt-5 max-w-xs text-sm leading-relaxed text-white/75">
             {siteSettings.footerDescription}
@@ -139,7 +160,7 @@ export default function Footer() {
 
         <div>
           <h4 className="text-lg font-bold tracking-wide text-white">Useful Links</h4>
-          <ul className="mt-5 space-y-2.5 text-sm text-white/80">
+          <ul className="mt-4 space-y-1 text-sm text-white/80 md:mt-5 md:space-y-2.5">
             {[
               ['About Koila', '/about'],
               ['Our Menu', '/menu'],
@@ -147,9 +168,11 @@ export default function Footer() {
               ['Catering', '/catering'],
               ['Gallery', '/gallery'],
               ['Contact Us', '/contact'],
-            ].map(([l, to]) => (
+            ]
+              .filter(([, to]) => showAbout || to !== '/about')
+              .map(([l, to]) => (
               <li key={to}>
-                <Link to={to} className="group inline-flex items-center gap-2 transition hover:text-gold">
+                <Link to={to} className="group inline-flex min-h-9 items-center gap-2 transition hover:text-gold md:min-h-0">
                   <span className="h-px w-0 bg-gold transition-all duration-300 group-hover:w-3" />
                   {l}
                 </Link>
@@ -158,57 +181,52 @@ export default function Footer() {
           </ul>
         </div>
 
-        <div>
-          <h4 className="text-lg font-bold tracking-wide text-white">More Info</h4>
-          <ul className="mt-5 space-y-3 text-sm leading-snug text-white/80">
-            {articles.filter((p) => p.status === 'published').slice(0, 4).map((p) => (
-              <li key={p.slug}>
-                <Link to={`/blog/${p.slug}`} className="transition hover:text-gold">
-                  {p.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
+        {publishedArticles.length > 0 && (
+          <div className="order-4 col-span-2 sm:order-none sm:col-span-1">
+            <h4 className="text-lg font-bold tracking-wide text-white">More Info</h4>
+            <ul className="mt-4 space-y-1 text-sm leading-snug text-white/80 md:mt-5 md:space-y-3">
+              {publishedArticles.map((p) => (
+                <li key={p.slug}>
+                  <Link to={`/blog/${p.slug}`} className="block py-1.5 transition hover:text-gold md:py-0">
+                    {p.title}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
-        <div>
+        <div className="min-w-0">
           <h4 className="text-lg font-bold tracking-wide text-white">Contact Us</h4>
-          <ul className="mt-5 space-y-2.5 text-sm text-white/85">
-            <li className="flex items-center gap-2.5">
-              <span className="w-16 shrink-0 font-semibold text-white">Toll free:</span>
+          <ul className="mt-4 space-y-3 text-sm text-white/85 sm:mt-5 sm:space-y-2.5">
+            <li className="flex flex-col sm:flex-row sm:items-center sm:gap-2.5">
+              <span className="shrink-0 text-xs font-semibold sm:w-16 sm:text-sm text-white">Toll free:</span>
               <a href={`tel:${siteSettings.tollFree}`} className="font-semibold text-gold hover:underline">
                 {siteSettings.tollFree}
               </a>
             </li>
-            <li className="flex items-center gap-2.5">
-              <span className="w-16 shrink-0 font-semibold text-white">Phone:</span>
+            <li className="flex flex-col sm:flex-row sm:items-center sm:gap-2.5">
+              <span className="shrink-0 text-xs font-semibold sm:w-16 sm:text-sm text-white">Phone:</span>
               <a href={`tel:${siteSettings.phone}`} className="font-semibold text-gold hover:underline">
                 {siteSettings.phone}
               </a>
             </li>
-            <li className="flex items-center gap-2.5">
-              <Mail className="h-4 w-4 shrink-0 text-gold" />
-              <a href={`mailto:${siteSettings.email}`} className="truncate hover:text-gold">
+            <li className="flex items-start gap-2 sm:items-center sm:gap-2.5">
+              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-gold sm:mt-0" />
+              <a href={`mailto:${siteSettings.email}`} className="min-w-0 break-all hover:text-gold sm:truncate sm:break-normal">
                 {siteSettings.email}
               </a>
             </li>
-            <li className="flex items-center gap-2.5">
-              <MapPin className="h-4 w-4 shrink-0 text-gold" />
+            <li className="flex items-start gap-2 sm:items-center sm:gap-2.5">
+              <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gold sm:mt-0" />
               <span>{siteSettings.address}</span>
             </li>
           </ul>
 
-          <h4 className="mt-6 text-base font-bold text-white">Explore Koila App on Mobile</h4>
-          <div className="mt-3 flex flex-wrap gap-2.5">
-            <StoreBadge store="google" />
-            <StoreBadge store="apple" />
-          </div>
-
-          <div className="mt-6 flex items-center gap-3">
-            <span className="whitespace-nowrap text-base font-bold text-white">Follow us:</span>
-            <SocialIcons />
-          </div>
+          <div className="hidden sm:block">{appAndSocial}</div>
         </div>
+
+        <div className="order-5 col-span-2 sm:hidden">{appAndSocial}</div>
       </div>
 
       <div className="border-t border-white/10">
@@ -226,7 +244,7 @@ export default function Footer() {
               <span className="text-sm font-bold tracking-tight">
                 PranamSoftware
               </span>
-              <span className="mt-0.5 flex items-center gap-1 text-[7.5px] font-medium tracking-wide text-white/80">
+              <span className="mt-0.5 flex items-center gap-1 text-[10px] font-medium tracking-wide text-white/80">
                 <span className="h-px w-2.5 bg-white/70" />
                 <span>Making life Easier With Technology</span>
                 <span className="h-px w-2.5 bg-white/70" />

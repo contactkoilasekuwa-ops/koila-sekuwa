@@ -8,7 +8,7 @@ import { MenuCard, Reveal } from '../components/ui'
 type Diet = 'all' | 'veg' | 'nonveg' | 'best'
 
 export default function MenuPage() {
-  const { menuItems, categories } = useSiteStore()
+  const { menuItems, categories, siteSettings } = useSiteStore()
   const [params, setParams] = useSearchParams()
   const cat = params.get('cat') ?? 'all'
   const diet = (params.get('type') as Diet) ?? 'all'
@@ -106,7 +106,7 @@ export default function MenuPage() {
           <Reveal className="mb-10 flex items-end justify-between">
             <div>
               <h2 className="font-serif text-4xl text-coal md:text-5xl">{picked.length ? 'Featured Dishes' : tabs.find((t) => t.id === cat)?.name ?? 'All'}</h2>
-              <p className="mt-2 text-ink/60">{items.length} dishes · prices inclusive of VAT</p>
+              <p className="mt-2 text-ink/60">{items.length}{siteSettings.showPrices !== false ? ' dishes · prices inclusive of VAT' : ' dishes'}</p>
             </div>
             {picked.length > 0 && (
               <button
@@ -122,7 +122,7 @@ export default function MenuPage() {
             )}
           </Reveal>
 
-          <motion.div layout className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <motion.div layout className="grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-3 xl:grid-cols-4">
             <AnimatePresence mode="popLayout">
               {items.map((m, i) => (
                 <MenuCard key={m.id} item={m} index={i} />

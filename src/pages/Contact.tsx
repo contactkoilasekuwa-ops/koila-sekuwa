@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import {
   ArrowUpRight,
   CheckCircle2,
@@ -49,6 +49,35 @@ export default function Contact() {
   const [sent, setSent] = useState(false)
   const [sending, setSending] = useState(false)
 
+  const formRef = useRef<HTMLFormElement>(null)
+  const waNumber = (siteSettings.formWhatsapp || '9779860119198').replace(/D/g, '')
+
+  /** Opens WhatsApp chat with the form details pre-filled, and also saves a copy to the admin inbox. */
+  const sendOnWhatsApp = () => {
+    if (!formRef.current?.reportValidity() || !waNumber) return
+    const text = [
+      'Hello Koila Sekuwa!',
+      '',
+      `Name: ${name.trim()}`,
+      `Email: ${email.trim()}`,
+      phone.trim() && `Phone: ${phone.trim()}`,
+      '',
+      message.trim(),
+    ]
+      .filter((l) => typeof l === 'string')
+      .join(String.fromCharCode(10))
+    window.open(`https://wa.me/${waNumber}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer')
+    supabase
+      .from('contact_messages')
+      .insert({ type: 'contact', name: name.trim(), email: email.trim(), phone: phone.trim(), message: `[WhatsApp] ${message.trim()}`, status: 'unread' })
+      .then(() => undefined, () => undefined)
+    setSent(true)
+    setName('')
+    setEmail('')
+    setPhone('')
+    setMessage('')
+  }
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!name.trim() || !email.trim() || !message.trim()) return
@@ -94,7 +123,7 @@ export default function Contact() {
         <div className="container-x relative z-10 py-10 sm:py-12 md:py-16">
           <div className="max-w-[60%] sm:max-w-md">
             <h1 className="font-sans text-3xl font-extrabold tracking-tight sm:text-5xl">
-              Contact <span className="italic text-[#FFD21F]">Us</span>
+              Contact <span className="text-[#FFD21F]">Us</span>
             </h1>
             <p className="mt-1.5 text-base font-medium text-white/95 sm:mt-2 sm:text-lg">We’d love to hear from you!</p>
             <span aria-hidden className="mt-2.5 block h-[3px] w-12 rounded-full bg-white/90 sm:mt-3" />
@@ -111,7 +140,7 @@ export default function Contact() {
           {/* Left: Our Contact Information */}
           <div>
             <h2 className="font-sans text-2xl font-extrabold text-[#1E1412] sm:text-3xl">
-              Our Contact <span className="italic text-[#C80000]">Information</span>
+              Our Contact <span className="text-[#C80000]">Information</span>
             </h2>
             <span aria-hidden className="mt-2 block h-[3px] w-14 rounded-full bg-[#C80000]" />
 
@@ -198,7 +227,7 @@ export default function Contact() {
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="relative mt-5 space-y-3">
+              <form ref={formRef} onSubmit={handleSubmit} className="relative mt-5 space-y-3">
                 <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
                   <label className="relative block">
                     <span className="sr-only">Your Name</span>
@@ -260,6 +289,16 @@ export default function Contact() {
                   {sending ? 'Sending...' : 'Send Message'}
                   <Send className="h-4 w-4" aria-hidden />
                 </button>
+                {waNumber && (
+                  <button
+                    type="button"
+                    onClick={sendOnWhatsApp}
+                    className="flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] py-3 text-base font-extrabold text-white shadow-md transition hover:bg-[#1EB856] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/50"
+                  >
+                    <MessageCircle className="h-5 w-5" aria-hidden />
+                    Send on WhatsApp
+                  </button>
+                )}
               </form>
             )}
           </div>
@@ -270,7 +309,7 @@ export default function Contact() {
       <section className="pb-16 pt-2 md:pb-20">
         <div className="container-x">
           <h2 className="font-sans text-2xl font-extrabold text-[#1E1412] sm:text-3xl">
-            Find Us on <span className="italic text-[#C80000]">Map</span>
+            Find Us on <span className="text-[#C80000]">Map</span>
           </h2>
           <span aria-hidden className="mt-2 block h-[3px] w-14 rounded-full bg-[#C80000]" />
 

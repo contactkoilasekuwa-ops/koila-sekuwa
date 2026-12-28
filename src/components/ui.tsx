@@ -2,6 +2,7 @@ import { motion, useInView, useMotionValue, useSpring, animate, type Variants } 
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Flame, Leaf, Star } from 'lucide-react'
 import type { MenuItem } from '../data/site'
+import { useSiteStore } from '../lib/siteStore'
 
 export const ease = [0.22, 1, 0.36, 1] as const
 
@@ -220,7 +221,7 @@ export function FoodImage({ src, alt, className = '' }: { src?: string; alt: str
       <div className={`relative flex items-center justify-center overflow-hidden bg-brand ${className}`}>
         <div className="absolute inset-0 opacity-20 [background:radial-gradient(circle_at_30%_20%,#ffd45a_0,transparent_45%),radial-gradient(circle_at_80%_90%,#ff7a00_0,transparent_40%)]" />
         <div className="absolute -bottom-10 -right-10 h-40 w-40 rounded-full border-[18px] border-white/10" />
-        <img src="/logo.png" alt={alt} className="relative w-[70%] drop-shadow-[0_6px_0_rgba(0,0,0,0.25)] brightness-0 invert" />
+        <img src="/logo.webp" alt={alt} className="relative w-[70%] drop-shadow-[0_6px_0_rgba(0,0,0,0.25)] brightness-0 invert" />
       </div>
     )
   }
@@ -241,6 +242,7 @@ export function VegMark({ veg }: { veg: boolean }) {
 
 /* ---------- Menu card (Bajeko style, upgraded) ---------- */
 export function MenuCard({ item, index = 0, showDesc = false }: { item: MenuItem; index?: number; showDesc?: boolean }) {
+  const showPrices = useSiteStore().siteSettings.showPrices !== false
   return (
     <motion.article
       layout
@@ -250,21 +252,21 @@ export function MenuCard({ item, index = 0, showDesc = false }: { item: MenuItem
       transition={{ duration: 0.5, delay: (index % 8) * 0.04, ease }}
       className="group relative flex flex-col"
     >
-      <div className="relative aspect-[1/1] overflow-hidden rounded-3xl shadow-[0_10px_40px_-15px_rgba(0,0,0,0.25)]">
+      <div className="relative aspect-[1/1] overflow-hidden rounded-2xl shadow-[0_10px_40px_-15px_rgba(0,0,0,0.25)]">
         <FoodImage src={item.image} alt={item.name} className="h-full w-full transition-transform duration-700 group-hover:scale-110" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
-        <div className="absolute right-3 top-3 flex items-center gap-2">
+        <div className="absolute right-2 top-2 flex items-center gap-1.5 sm:right-3 sm:top-3 sm:gap-2">
           {item.bestseller && (
-            <span className="flex items-center gap-1 rounded-full bg-gold px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-coal shadow">
+            <span className="flex items-center gap-1 rounded-full bg-gold px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-coal shadow sm:px-2.5 sm:py-1 sm:text-[11px]">
               <Star className="h-3 w-3 fill-coal" /> Best
             </span>
           )}
           <VegMark veg={item.veg} />
         </div>
       </div>
-      <div className={`relative z-10 mx-3 flex flex-1 flex-col justify-between rounded-2xl border border-black/5 bg-white shadow-[0_15px_40px_-20px_rgba(0,0,0,0.35)] transition-all duration-500 group-hover:-translate-y-2 group-hover:bg-brand ${showDesc ? '-mt-16 p-5' : '-mt-11 px-4 py-3.5'}`}>
+      <div className={`relative z-10 mx-1.5 flex flex-1 flex-col justify-between rounded-2xl border border-black/5 bg-white shadow-[0_15px_40px_-20px_rgba(0,0,0,0.35)] transition-all duration-500 group-hover:-translate-y-2 group-hover:bg-brand ${showDesc ? '-mt-8 px-2.5 py-2.5 sm:-mt-16 sm:p-5' : '-mt-8 px-2.5 py-2.5 sm:-mt-11 sm:px-4 sm:py-3.5'}`}>
         <div className="flex items-start justify-between gap-2.5">
-          <h3 className={`font-bold uppercase leading-snug tracking-wide text-coal transition-colors group-hover:text-white ${showDesc ? 'text-[15px]' : 'text-[13.5px]'}`}>
+          <h3 className={`font-bold uppercase leading-snug tracking-wide text-coal transition-colors group-hover:text-white ${showDesc ? 'text-[12px] sm:text-[15px]' : 'text-[12px] sm:text-[13.5px]'}`}>
             {item.name}
           </h3>
           {item.spicy ? (
@@ -277,8 +279,8 @@ export function MenuCard({ item, index = 0, showDesc = false }: { item: MenuItem
             <Leaf className="h-4 w-4 shrink-0 text-green-600 group-hover:text-white" />
           ) : null}
         </div>
-        {showDesc && <p className="mt-2 line-clamp-2 text-sm text-ink/60 transition-colors group-hover:text-white/80">{item.desc}</p>}
-        <p className={`${showDesc ? 'mt-3 text-lg' : 'mt-2 text-base'} font-extrabold text-coal transition-colors group-hover:text-gold`}>Rs {item.price.toFixed(2)}</p>
+        {showDesc && <p className="mt-2 hidden line-clamp-2 text-sm sm:block sm:[display:-webkit-box] text-ink/60 transition-colors group-hover:text-white/80">{item.desc}</p>}
+        {showPrices && <p className={`${showDesc ? 'mt-1.5 text-sm sm:mt-3 sm:text-lg' : 'mt-1.5 text-sm sm:mt-2 sm:text-base'} font-extrabold text-coal transition-colors group-hover:text-gold`}>Rs {item.price.toFixed(2)}</p>}
       </div>
     </motion.article>
   )
@@ -329,7 +331,7 @@ export function PageHero({ eyebrow, title, accent, image }: { eyebrow: string; t
           {accent && (
             <>
               {' '}
-              <span className="italic text-fire">
+              <span className="text-fire">
                 <SplitText text={accent} delay={0.55} />
               </span>
             </>

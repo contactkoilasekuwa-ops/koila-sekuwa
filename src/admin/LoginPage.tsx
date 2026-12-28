@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { Flame, Loader2, Lock, Mail } from 'lucide-react'
+import { Loader2, Lock, Mail } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 
 export default function LoginPage() {
@@ -33,9 +33,7 @@ export default function LoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-[#F4F5F7] px-4 py-10">
       <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
         <div className="flex flex-col items-center text-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#C80000] text-[#FFD21F]">
-            <Flame className="h-6 w-6" />
-          </div>
+          <img src="/logo.webp" alt="Koila Sekuwa" className="h-20 w-auto" />
           <h1 className="mt-4 text-2xl font-bold text-black">Koila Sekuwa Admin</h1>
           <p className="mt-1 text-sm text-gray-600">Sign in to manage website content</p>
         </div>

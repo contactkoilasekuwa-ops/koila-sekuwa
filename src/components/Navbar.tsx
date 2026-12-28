@@ -2,15 +2,13 @@ import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'framer-
 import { useEffect, useRef, useState, type ComponentType, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Check,
   Menu as MenuIcon,
-  Palette,
   Phone,
   Search,
   X,
 } from 'lucide-react'
 import { AboutIcon, BlogIcon, ContactIcon, HomeIcon, LocationIcon, MenuBookIcon, SearchFoodIcon } from './NavIcons'
-import { NAV_THEMES, PAGE_BGS, applyPageBg, loadNavTheme, loadPageBg, saveNavTheme, type NavTheme, type PageBg } from './navThemes'
+import { applyPageBg, getNavTheme, getPageBg, type NavTheme } from './navThemes'
 import { useSiteStore } from '../lib/siteStore'
 import { FoodImage, ease } from './ui'
 
@@ -44,93 +42,6 @@ function SearchButton({ onOpen, t }: { onOpen: () => void; t: NavTheme }) {
   )
 }
 
-/* ---------- Nav colour switcher ---------- */
-function ThemeSwitcher({ t, onChange }: { t: NavTheme; onChange: (t: NavTheme) => void }) {
-  const [open, setOpen] = useState(false)
-  const [bg, setBg] = useState<PageBg>(loadPageBg)
-  const pickBg = (b: PageBg) => {
-    setBg(b)
-    applyPageBg(b, true)
-  }
-  const box = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!open) return
-    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false)
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
-    document.addEventListener('mousedown', close)
-    window.addEventListener('keydown', esc)
-    return () => {
-      document.removeEventListener('mousedown', close)
-      window.removeEventListener('keydown', esc)
-    }
-  }, [open])
-  return (
-    <div ref={box} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-label="Change navbar colour"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        className={`grid h-11 w-11 place-items-center rounded-full transition ${t.switcher}`}
-      >
-        <Palette className="h-5 w-5" />
-      </button>
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            role="menu"
-            initial={{ opacity: 0, y: 8, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 6, scale: 0.97 }}
-            transition={{ duration: 0.2, ease }}
-            className="absolute right-0 top-full mt-3 w-56 rounded-2xl border border-black/5 bg-white p-2 shadow-2xl"
-          >
-            <p className="px-3 pb-1.5 pt-1 text-[11px] font-bold uppercase tracking-[0.2em] text-ink/40">Navbar colour</p>
-            {NAV_THEMES.map((th) => (
-              <button
-                key={th.id}
-                role="menuitemradio"
-                aria-checked={th.id === t.id}
-                onClick={() => {
-                  onChange(th)
-                  setOpen(false)
-                }}
-                className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-coal transition hover:bg-cream ${th.id === t.id ? 'bg-cream' : ''}`}
-              >
-                <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full ring-1 ring-black/10" style={{ background: th.swatch[0] }}>
-                  <span className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-tl-full" style={{ background: th.swatch[1] }} />
-                </span>
-                <span className="flex-1">{th.label}</span>
-                {th.id === t.id && <Check className="h-4 w-4 text-[#D10000]" />}
-              </button>
-            ))}
-
-            <div className="mx-2 my-2 h-px bg-black/5" />
-            <p className="px-3 pb-2 pt-1 text-[11px] font-bold uppercase tracking-[0.2em] text-ink/40">Page background</p>
-            <div className="grid grid-cols-6 gap-1.5 px-3 pb-2" role="radiogroup" aria-label="Page background">
-              {PAGE_BGS.map((b) => (
-                <button
-                  key={b.id}
-                  role="radio"
-                  aria-checked={b.id === bg.id}
-                  aria-label={b.label}
-                  title={b.label}
-                  onClick={() => pickBg(b)}
-                  className={`grid h-7 w-7 place-items-center rounded-full ring-1 ring-black/15 transition hover:scale-110 ${b.id === bg.id ? 'ring-2 ring-[#D10000] ring-offset-2' : ''}`}
-                  style={{ background: b.color }}
-                >
-                  {b.id === bg.id && <Check className="h-3.5 w-3.5 text-[#D10000]" />}
-                </button>
-              ))}
-            </div>
-            <p className="px-3 pb-1 text-xs text-ink/50">{bg.label}</p>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  )
-}
 
 /* ---------- Search overlay ---------- */
 function SearchOverlay({ onClose }: { onClose: () => void }) {
@@ -150,7 +61,8 @@ function SearchOverlay({ onClose }: { onClose: () => void }) {
     }
   }, [onClose])
 
-  const { menuItems, categories } = useSiteStore()
+  const { menuItems, categories, siteSettings } = useSiteStore()
+  const showPrices = siteSettings.showPrices !== false
   const CATEGORY_NAME: Record<string, string> = Object.fromEntries(categories.map((c) => [c.id, c.name]))
   const term = q.trim().toLowerCase()
   const available = menuItems.filter((m) => m.is_available)
@@ -300,7 +212,7 @@ function SearchOverlay({ onClose }: { onClose: () => void }) {
                       {m.bestseller ? ' · Bestseller' : ''}
                     </span>
                   </span>
-                  <span className="shrink-0 rounded-full bg-ember/10 px-3 py-1 text-sm font-bold text-ember">Rs {m.price}</span>
+                  {showPrices && <span className="shrink-0 rounded-full bg-ember/10 px-3 py-1 text-sm font-bold text-ember">Rs {m.price}</span>}
                 </button>
               </motion.li>
             ))}
@@ -364,18 +276,17 @@ const NAV_ITEMS = [
 ]
 
 export default function Navbar() {
-  const { siteSettings } = useSiteStore()
+  const { siteSettings, aboutConfig } = useSiteStore()
+  const showAbout = aboutConfig.isPageVisible !== false
+  const visibleNavItems = showAbout ? NAV_ITEMS : NAV_ITEMS.filter((n) => n.to !== '/about')
+  const visibleMobileLinks = showAbout ? MOBILE_LINKS : MOBILE_LINKS.filter((l) => l.to !== '/about')
   const { scrollY } = useScroll()
   const [scrolled, setScrolled] = useState(false)
   const [hidden, setHidden] = useState(false)
   const [mobile, setMobile] = useState(false)
   const [search, setSearch] = useState(false)
-  const [t, setTheme] = useState<NavTheme>(loadNavTheme)
-  useEffect(() => applyPageBg(loadPageBg()), [])
-  const changeTheme = (th: NavTheme) => {
-    setTheme(th)
-    saveNavTheme(th.id)
-  }
+  const t = getNavTheme(siteSettings.navTheme)
+  useEffect(() => applyPageBg(getPageBg(siteSettings.pageBg)), [siteSettings.pageBg])
   const { pathname } = useLocation()
 
   useMotionValueEvent(scrollY, 'change', (y) => {
@@ -410,26 +321,22 @@ export default function Navbar() {
         <div className="mx-auto flex h-[84px] max-w-[1440px] items-center justify-between gap-4 px-5 md:px-10 xl:gap-8">
           <div className="flex items-center gap-5 justify-self-start">
             <Link to="/" className="shrink-0" aria-label={siteSettings.siteName}>
-              <motion.img src={siteSettings.logoUrl || '/logo.png'} alt={siteSettings.siteName} className={`h-14 ${t.logo}`} whileHover={{ rotate: -3, scale: 1.05 }} />
+              <motion.img src={siteSettings.logoUrl || '/logo.webp'} alt={siteSettings.siteName} className={`h-14 ${t.logo}`} whileHover={{ rotate: -3, scale: 1.05 }} />
             </Link>
-            {!isMenuPage && <span aria-hidden className={`hidden h-10 w-px xl:block ${t.logoDivider}`} />}
+            <span aria-hidden className={`hidden h-10 w-px xl:block ${t.logoDivider}`} />
           </div>
 
-          {!isMenuPage && (
-            <nav className="hidden flex-1 items-center justify-center gap-1 xl:flex" aria-label="Primary">
-              {NAV_ITEMS.map((n, i) => (
+          <nav className="hidden flex-1 items-center justify-center gap-1 xl:flex" aria-label="Primary">
+              {visibleNavItems.map((n, i) => (
                 <div key={n.to} className="flex items-center gap-1">
                   {i > 0 && t.linkDivider && <span aria-hidden className={`h-6 w-px ${t.linkDivider}`} />}
                   <NavIconLink {...n} t={t} />
                 </div>
               ))}
-            </nav>
-          )}
+          </nav>
 
           <div className="flex items-center justify-self-end gap-2 lg:gap-3">
-            {!isMenuPage && (
-              <>
-                <ThemeSwitcher t={t} onChange={changeTheme} />
+            <>
                 <SearchButton onOpen={() => setSearch(true)} t={t} />
                 <Link
                   to="/menu"
@@ -437,8 +344,7 @@ export default function Navbar() {
                 >
                   <MenuBookIcon className={`h-6 w-6 ${t.menuIcon}`} /> Menu
                 </Link>
-              </>
-            )}
+            </>
             <button onClick={() => setMobile(true)} aria-label="Open menu" className={`grid h-11 w-11 place-items-center rounded-full transition xl:hidden ${t.burger}`}>
               <MenuIcon className="h-5 w-5" />
             </button>
@@ -461,7 +367,7 @@ export default function Navbar() {
               className="absolute right-0 top-0 flex h-full w-[86%] max-w-[340px] flex-col overflow-y-auto bg-[#FFFDF9] p-6 text-[#1E1412] shadow-2xl"
             >
               <div className="flex items-center justify-between border-b border-black/[0.06] pb-4">
-                <img src={siteSettings.logoUrl || '/logo.png'} alt={siteSettings.siteName} className="h-11" />
+                <img src={siteSettings.logoUrl || '/logo.webp'} alt={siteSettings.siteName} className="h-11" />
                 <button
                   onClick={() => setMobile(false)}
                   aria-label="Close"
@@ -471,7 +377,7 @@ export default function Navbar() {
                 </button>
               </div>
               <nav className="mt-6 space-y-2">
-                {MOBILE_LINKS.map((l, i) => {
+                {visibleMobileLinks.map((l, i) => {
                   const Icon = l.Icon
                   return (
                     <motion.div

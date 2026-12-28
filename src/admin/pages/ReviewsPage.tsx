@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Check, Edit2, Eye, EyeOff, Plus, Star, Trash2, X } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { useSiteStore, type DbReview } from '../../lib/siteStore'
@@ -17,7 +17,33 @@ const EMPTY_REV = {
 }
 
 export default function ReviewsPage() {
-  const { reviews, refresh, logActivity } = useSiteStore()
+  const { reviews, refresh, logActivity, siteSettings } = useSiteStore()
+  const [gForm, setGForm] = useState({ googleRating: siteSettings.googleRating, googleReviewCount: siteSettings.googleReviewCount, googleReviewsUrl: siteSettings.googleReviewsUrl })
+  const [savingG, setSavingG] = useState(false)
+  useEffect(() => {
+    setGForm({ googleRating: siteSettings.googleRating, googleReviewCount: siteSettings.googleReviewCount, googleReviewsUrl: siteSettings.googleReviewsUrl })
+  }, [siteSettings])
+
+  const saveGoogle = async () => {
+    setSavingG(true)
+    try {
+      const value = {
+        ...siteSettings,
+        googleRating: Math.min(5, Math.max(0, Number(gForm.googleRating) || 0)),
+        googleReviewCount: Math.max(0, Math.round(Number(gForm.googleReviewCount) || 0)),
+        googleReviewsUrl: gForm.googleReviewsUrl.trim(),
+      }
+      const { error } = await supabase.from('site_settings').upsert({ key: 'site_settings', value })
+      if (error) throw error
+      await logActivity('Updated Google rating', 'Reviews', `${value.googleRating} (${value.googleReviewCount})`)
+      await refresh()
+      setToast({ msg: 'Google rating saved!', type: 'success' })
+    } catch (err) {
+      setToast({ msg: getErrorMessage(err, 'Save failed'), type: 'error' })
+    } finally {
+      setSavingG(false)
+    }
+  }
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<DbReview | null>(null)
   const [form, setForm] = useState(EMPTY_REV)
@@ -111,6 +137,31 @@ export default function ReviewsPage() {
           </button>
         }
       />
+
+      <AdminCard className="mb-6">
+        <h2 className="text-base font-bold text-black">Google rating (shown in the Google Reviews section)</h2>
+        <p className="mt-1 text-xs text-gray-600">
+          Copy these from your Google Maps listing. Every approved & visible review below appears as a Google review card on the Home and About pages — add your real Google reviews here.
+        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-[120px_160px_1fr_auto] sm:items-end">
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-black">Star rating (0–5)</span>
+            <input type="number" min={0} max={5} step={0.1} value={gForm.googleRating} onChange={(e) => setGForm({ ...gForm, googleRating: Number(e.target.value) })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black" />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-black">Total Google reviews</span>
+            <input type="number" min={0} value={gForm.googleReviewCount} onChange={(e) => setGForm({ ...gForm, googleReviewCount: Number(e.target.value) })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black" />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-semibold text-black">Google listing link</span>
+            <input value={gForm.googleReviewsUrl} onChange={(e) => setGForm({ ...gForm, googleReviewsUrl: e.target.value })} className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-black" />
+          </label>
+          <button type="button" onClick={saveGoogle} disabled={savingG} className="rounded-lg bg-[#C80000] px-4 py-2 text-sm font-bold text-white hover:bg-[#A80000] disabled:opacity-60">
+            {savingG ? 'Saving...' : 'Save'}
+          </button>
+        </div>
+        <p className="mt-2 text-[11px] text-gray-500">Set rating to 0 to hide the number. Tip: in "Role" put something like "Local Guide · 2 weeks ago".</p>
+      </AdminCard>
 
       <div className="space-y-3">
         {reviews.map((rev) => (

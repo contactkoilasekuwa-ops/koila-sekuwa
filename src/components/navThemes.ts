@@ -1,4 +1,4 @@
-/* Colour schemes for the navbar. Switch between them with the palette button in the header. */
+/* Colour schemes for the navbar. Chosen by the admin in Website Settings → Website Theme. */
 export type NavTheme = {
   id: string
   label: string
@@ -135,39 +135,9 @@ export const PAGE_BGS: PageBg[] = [
   { id: 'ivory', label: 'Ivory', color: '#FAF7F2' },
   { id: 'white', label: 'White', color: '#FFFFFF' },
 ]
-const BG_KEY = 'ks-page-bg'
-export const loadPageBg = (): PageBg => {
-  try {
-    const id = localStorage.getItem(BG_KEY)
-    return PAGE_BGS.find((b) => b.id === id) ?? PAGE_BGS[0]
-  } catch {
-    return PAGE_BGS[0]
-  }
-}
-export const applyPageBg = (bg: PageBg, persist = false) => {
+/* The admin picks both in Website Settings; they are stored with the site settings. */
+export const getNavTheme = (id?: string): NavTheme => NAV_THEMES.find((t) => t.id === id) ?? NAV_THEMES[0]
+export const getPageBg = (id?: string): PageBg => PAGE_BGS.find((b) => b.id === id) ?? PAGE_BGS[0]
+export const applyPageBg = (bg: PageBg) => {
   document.documentElement.style.setProperty('--page-bg', bg.color)
-  if (persist) {
-    try {
-      localStorage.setItem(BG_KEY, bg.id)
-    } catch {
-      /* ignore */
-    }
-  }
-}
-
-const KEY = 'ks-nav-theme'
-export const loadNavTheme = (): NavTheme => {
-  try {
-    const id = localStorage.getItem(KEY)
-    return NAV_THEMES.find((t) => t.id === id) ?? NAV_THEMES[0]
-  } catch {
-    return NAV_THEMES[0]
-  }
-}
-export const saveNavTheme = (id: string) => {
-  try {
-    localStorage.setItem(KEY, id)
-  } catch {
-    /* ignore */
-  }
 }

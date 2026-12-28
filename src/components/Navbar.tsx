@@ -12,16 +12,6 @@ import { applyPageBg, getNavTheme, getPageBg, type NavTheme } from './navThemes'
 import { useSiteStore } from '../lib/siteStore'
 import { FoodImage, ease } from './ui'
 
-/* Links shown in the mobile drawer */
-const MOBILE_LINKS = [
-  { label: 'Home', to: '/', Icon: HomeIcon },
-  { label: 'Menu', to: '/menu', Icon: MenuBookIcon },
-  { label: 'Location', to: '/outlets', Icon: LocationIcon },
-  { label: 'About Us', to: '/about', Icon: AboutIcon },
-  { label: 'Blog', to: '/blog', Icon: BlogIcon },
-  { label: 'Contact', to: '/contact', Icon: ContactIcon },
-]
-
 const QUICK_TERMS = ['Sekuwa', 'Momo', 'Jhaneko', 'Soup', 'Paneer']
 
 /* ---------- Search trigger (looks like an input field) ---------- */
@@ -267,19 +257,34 @@ function NavIconLink({ to, icon: Icon, label, t }: { to: string; icon: Component
   )
 }
 
-const NAV_ITEMS = [
-  { to: '/', icon: HomeIcon, label: 'Home' },
-  { to: '/outlets', icon: LocationIcon, label: 'Location' },
-  { to: '/about', icon: AboutIcon, label: 'About' },
-  { to: '/blog', icon: BlogIcon, label: 'Blog' },
-  { to: '/contact', icon: ContactIcon, label: 'Contact' },
-]
+const ICON_BY_ROUTE: Record<string, ComponentType<{ className?: string }>> = {
+  '/': HomeIcon,
+  '/menu': MenuBookIcon,
+  '/outlets': LocationIcon,
+  '/about': AboutIcon,
+  '/blog': BlogIcon,
+  '/contact': ContactIcon,
+}
 
 export default function Navbar() {
   const { siteSettings, aboutConfig } = useSiteStore()
   const showAbout = aboutConfig.isPageVisible !== false
-  const visibleNavItems = showAbout ? NAV_ITEMS : NAV_ITEMS.filter((n) => n.to !== '/about')
-  const visibleMobileLinks = showAbout ? MOBILE_LINKS : MOBILE_LINKS.filter((l) => l.to !== '/about')
+  const configuredLinks = siteSettings.navLinks.filter(
+    (l) => l.visible && (showAbout || l.to !== '/about'),
+  )
+  // Desktop top bar keeps Menu as the dedicated pill button on the right, matching existing layout
+  const visibleNavItems = configuredLinks
+    .filter((l) => l.to !== '/menu')
+    .map((l) => ({
+      to: l.to,
+      label: l.to === '/about' && l.label === 'About Us' ? 'About' : l.label,
+      icon: ICON_BY_ROUTE[l.to] ?? HomeIcon,
+    }))
+  const visibleMobileLinks = configuredLinks.map((l) => ({
+    to: l.to,
+    label: l.label,
+    Icon: ICON_BY_ROUTE[l.to] ?? HomeIcon,
+  }))
   const { scrollY } = useScroll()
   const [scrolled, setScrolled] = useState(false)
   const [hidden, setHidden] = useState(false)

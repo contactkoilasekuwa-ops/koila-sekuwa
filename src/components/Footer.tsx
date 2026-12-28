@@ -25,7 +25,9 @@ export function SocialIcons({ className = '' }: { className?: string }) {
   const { siteSettings } = useSiteStore()
   return (
     <div className={`flex items-center gap-2.5 ${className}`}>
-      {(Object.keys(Icon) as (keyof typeof Icon)[]).map((k) => (
+      {(Object.keys(Icon) as (keyof typeof Icon)[])
+        .filter((k) => Boolean(siteSettings.socials[k]?.trim()))
+        .map((k) => (
         <motion.a
           key={k}
           href={siteSettings.socials[k]}
@@ -199,12 +201,14 @@ export default function Footer() {
         <div className="min-w-0">
           <h4 className="text-lg font-bold tracking-wide text-white">Contact Us</h4>
           <ul className="mt-4 space-y-3 text-sm text-white/85 sm:mt-5 sm:space-y-2.5">
-            <li className="flex flex-col sm:flex-row sm:items-center sm:gap-2.5">
-              <span className="shrink-0 text-xs font-semibold sm:w-16 sm:text-sm text-white">Toll free:</span>
-              <a href={`tel:${siteSettings.tollFree}`} className="font-semibold text-gold hover:underline">
-                {siteSettings.tollFree}
-              </a>
-            </li>
+            {siteSettings.tollFree?.trim() && (
+              <li className="flex flex-col sm:flex-row sm:items-center sm:gap-2.5">
+                <span className="shrink-0 text-xs font-semibold sm:w-16 sm:text-sm text-white">Toll free:</span>
+                <a href={`tel:${siteSettings.tollFree}`} className="font-semibold text-gold hover:underline">
+                  {siteSettings.tollFree}
+                </a>
+              </li>
+            )}
             <li className="flex flex-col sm:flex-row sm:items-center sm:gap-2.5">
               <span className="shrink-0 text-xs font-semibold sm:w-16 sm:text-sm text-white">Phone:</span>
               <a href={`tel:${siteSettings.phone}`} className="font-semibold text-gold hover:underline">
